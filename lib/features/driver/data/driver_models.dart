@@ -46,20 +46,34 @@ class DriverBalanceModel {
   final double totalLifetime;
   final String currency;
 
+  /// Separate ledger: what the driver owes the platform (10% commission per
+  /// completed trip), distinct from [pendingBalance] (owed TO the driver).
+  final double platformBalance;
+  final bool isBlocked;
+  final double blockThreshold;
+
   DriverBalanceModel({
     required this.pendingBalance,
     required this.totalLifetime,
     required this.currency,
+    this.platformBalance = 0,
+    this.isBlocked = false,
+    this.blockThreshold = -100,
   });
 
   factory DriverBalanceModel.fromJson(Map<String, dynamic> rawJson) {
-    final map = rawJson.containsKey('data') 
-        ? Map<String, dynamic>.from(rawJson['data'] as Map? ?? {}) 
+    final map = rawJson.containsKey('data')
+        ? Map<String, dynamic>.from(rawJson['data'] as Map? ?? {})
         : rawJson;
+    final platformBalance = map.dbl(['platformBalance']) ?? 0;
+    final blockThreshold = map.dbl(['blockThreshold']) ?? -100;
     return DriverBalanceModel(
       pendingBalance: map.dbl(['pendingBalance', 'balance']) ?? 0,
       totalLifetime: map.dbl(['totalLifetime']) ?? 0,
       currency: map.str(['currency']) ?? 'EGP',
+      platformBalance: platformBalance,
+      isBlocked: map.boolean(['isBlocked']) ?? (platformBalance <= blockThreshold),
+      blockThreshold: blockThreshold,
     );
   }
 }

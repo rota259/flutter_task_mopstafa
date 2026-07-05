@@ -20,6 +20,12 @@ class DriverTripState extends Equatable {
   /// Error specific to PIN entry (wrong pin) — keeps the field, allows retry.
   final String? pinError;
 
+  /// PIN attempts remaining before the backend auto-cancels (null = unknown).
+  final int? attemptsLeft;
+
+  /// True once the driver has submitted their rating of the rider.
+  final bool rated;
+
   final String? error;
 
   const DriverTripState({
@@ -30,6 +36,8 @@ class DriverTripState extends Equatable {
     this.arrived = false,
     this.actionInFlight = false,
     this.pinError,
+    this.attemptsLeft,
+    this.rated = false,
     this.error,
   });
 
@@ -44,6 +52,8 @@ class DriverTripState extends Equatable {
     bool? actionInFlight,
     String? pinError,
     bool clearPinError = false,
+    int? attemptsLeft,
+    bool? rated,
     String? error,
     bool clearError = false,
   }) {
@@ -55,6 +65,8 @@ class DriverTripState extends Equatable {
       arrived: arrived ?? this.arrived,
       actionInFlight: actionInFlight ?? this.actionInFlight,
       pinError: clearPinError ? null : (pinError ?? this.pinError),
+      attemptsLeft: attemptsLeft ?? this.attemptsLeft,
+      rated: rated ?? this.rated,
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -69,6 +81,8 @@ class DriverTripState extends Equatable {
     arrived,
     actionInFlight,
     pinError,
+    attemptsLeft,
+    rated,
     error,
   ];
 }

@@ -9,9 +9,12 @@ class DriverEarningsRepo with RepositoryBase {
 
   DriverEarningsRepo(this._dioClient);
 
-  Future<DriverEarningsModel> getEarnings() {
+  Future<DriverEarningsModel> getEarnings({int weekOffset = 0}) {
     return guard(() async {
-      final res = await _dioClient.dio.get(ApiEndpoints.driverEarnings);
+      final res = await _dioClient.dio.get(
+        ApiEndpoints.driverEarnings,
+        queryParameters: {'weekOffset': weekOffset},
+      );
       final raw = res.data;
       Map<String, dynamic> map;
       if (raw is Map) {

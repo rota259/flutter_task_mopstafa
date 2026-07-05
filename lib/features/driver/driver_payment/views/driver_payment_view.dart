@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_error.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../injection_container.dart';
 import '../../data/driver_repo.dart';
@@ -19,12 +21,22 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
   final _bankNameCtrl = TextEditingController();
   final _swiftCtrl = TextEditingController();
   final _ibanCtrl = TextEditingController();
+  final _rechargeAmountCtrl = TextEditingController();
 
   bool _loading = true;
   bool _savingWallet = false;
   bool _savingBank = false;
+  bool _savingPreferred = false;
   double _balance = 0;
   String _currency = 'EGP';
+  bool _hasWallet = false;
+  bool _hasBank = false;
+  String? _preferred; // 'wallet' | 'bank' | null
+  double _platformBalance = 0;
+  bool _isBlocked = false;
+
+  bool _recharging = false;
+  String? _rechargeMethod; // which method THIS recharge will use
 
   @override
   void initState() {
@@ -35,15 +47,60 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
   Future<void> _loadData() async {
     setState(() => _loading = true);
     final repo = sl<DriverRepo>();
+    final dio = sl<DioClient>();
     try {
-      final bal = await repo.getBalance();
+      final results = await Future.wait([
+        repo.getBalance(),
+        dio.dio.get(ApiEndpoints.driverProfile),
+      ]);
+      final bal = results[0] as dynamic;
+      final profileRes = results[1] as dynamic;
       if (!mounted) return;
+
+      // Extract payout method from profile response
+      Map<String, dynamic> extract(dynamic d) =>
+          d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
+
+      final profileData = extract(profileRes.data);
+      final data = extract(profileData['data']);
+      final driver = extract(data['driver']);
+      final payout = extract(driver['payoutMethod']);
+
+      // Wallet and bank are independent sub-objects now — both can be
+      // populated at once, independent of which one is "preferred".
+      final wallet = extract(payout['wallet']);
+      final walletNumber = wallet['walletNumber'];
+      if (walletNumber is String && walletNumber.isNotEmpty) {
+        _walletCtrl.text = walletNumber;
+      }
+
+      final bank = extract(payout['bank']);
+      final holder = bank['accountHolderName'];
+      if (holder is String) _holderCtrl.text = holder;
+      final bankName = bank['bankName'];
+      if (bankName is String) _bankNameCtrl.text = bankName;
+      final swift = bank['swiftCode'];
+      if (swift is String) _swiftCtrl.text = swift;
+      final iban = bank['iban'];
+      if (iban is String) _ibanCtrl.text = iban;
+
       setState(() {
         _balance = bal.pendingBalance;
         _currency = bal.currency.isNotEmpty ? bal.currency : 'EGP';
+        _hasWallet = _walletCtrl.text.isNotEmpty;
+        _hasBank = _holderCtrl.text.isNotEmpty && _ibanCtrl.text.isNotEmpty;
+        _preferred = payout['preferred'] is String
+            ? payout['preferred'] as String
+            : null;
+        _platformBalance = bal.platformBalance;
+        _isBlocked = bal.isBlocked;
+        _rechargeMethod = _preferred ??
+            (_hasWallet ? 'wallet' : (_hasBank ? 'bank' : null));
         _loading = false;
       });
     } on ApiError {
+      if (mounted) setState(() => _loading = false);
+    } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -61,6 +118,12 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
     try {
       await sl<DriverRepo>().saveWallet({'walletNumber': text});
       _snack('Wallet saved', success: true);
+      if (mounted) {
+        setState(() {
+          _hasWallet = true;
+          _preferred ??= 'wallet'; // backend defaults it the same way
+        });
+      }
     } on ApiError catch (e) {
       _snack(e.message);
     } finally {
@@ -87,10 +150,66 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
         'iban': iban,
       });
       _snack('Bank details saved', success: true);
+      if (mounted) {
+        setState(() {
+          _hasBank = true;
+          _preferred ??= 'bank'; // backend defaults it the same way
+        });
+      }
     } on ApiError catch (e) {
       _snack(e.message);
     } finally {
       if (mounted) setState(() => _savingBank = false);
+    }
+  }
+
+  Future<void> _recharge(double amount) async {
+    if (_recharging || amount <= 0) return;
+    final method = _rechargeMethod;
+    if (method == null) {
+      _snack('Save a wallet or bank method first');
+      return;
+    }
+    setState(() => _recharging = true);
+    try {
+      final result = await sl<DriverRepo>().rechargeBalance(
+        amount: amount,
+        method: method,
+      );
+      if (!mounted) return;
+      setState(() {
+        _platformBalance = result.platformBalance;
+        _isBlocked = result.isBlocked;
+      });
+      _rechargeAmountCtrl.clear();
+      _snack(
+        'Recharged $_currency ${amount.toStringAsFixed(0)} — new balance '
+        '$_currency ${result.platformBalance.toStringAsFixed(2)}',
+        success: true,
+      );
+    } on ApiError catch (e) {
+      _snack(e.message);
+    } finally {
+      if (mounted) setState(() => _recharging = false);
+    }
+  }
+
+  Future<void> _choosePreferred(String method) async {
+    if (_preferred == method || _savingPreferred) return;
+    setState(() {
+      _preferred = method;
+      _savingPreferred = true;
+    });
+    try {
+      await sl<DriverRepo>().setPreferredPayoutMethod(method);
+      _snack(
+        '${method == 'wallet' ? 'Wallet' : 'Bank'} set as payout method',
+        success: true,
+      );
+    } on ApiError catch (e) {
+      _snack(e.message);
+    } finally {
+      if (mounted) setState(() => _savingPreferred = false);
     }
   }
 
@@ -129,6 +248,7 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
     _bankNameCtrl.dispose();
     _swiftCtrl.dispose();
     _ibanCtrl.dispose();
+    _rechargeAmountCtrl.dispose();
     super.dispose();
   }
 
@@ -195,10 +315,62 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                       ],
                     ),
                   ),
+                  SizedBox(height: context.heightPct(16)),
+
+                  // ── Platform balance (commission ledger — what you owe the
+                  // app, distinct from earnings owed to you above) ──
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(context.widthPct(20)),
+                    decoration: BoxDecoration(
+                      color: _isBlocked ? Colors.red.shade50 : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: _isBlocked
+                              ? AppColors.error
+                              : AppColors.grey200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('PLATFORM BALANCE',
+                            style: TextStyle(
+                                fontSize: 10,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.0)),
+                        SizedBox(height: 8),
+                        Text(
+                          '$_currency ${_platformBalance.toStringAsFixed(2)}',
+                          style: AppTextStyles.h2(context).copyWith(
+                              fontWeight: FontWeight.w900,
+                              color: _platformBalance < 0
+                                  ? AppColors.error
+                                  : AppColors.textPrimary),
+                        ),
+                        if (_isBlocked) ...[
+                          SizedBox(height: 8),
+                          Text(
+                            "You're blocked from new trip requests until this is settled.",
+                            style: TextStyle(
+                                fontSize: 11, color: AppColors.error),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: context.heightPct(16)),
+                  _rechargeSection(context),
                   SizedBox(height: context.heightPct(32)),
 
                   // ── Wallet ──
-                  _sectionTitle('E-Wallet'),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _sectionTitle('E-Wallet'),
+                      _preferredChip('wallet'),
+                    ],
+                  ),
                   SizedBox(height: context.heightPct(12)),
                   _card(
                     child: Column(
@@ -262,7 +434,13 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                   SizedBox(height: context.heightPct(16)),
 
                   // ── Bank Account ──
-                  _sectionTitle('Bank Account'),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _sectionTitle('Bank Account'),
+                      _preferredChip('bank'),
+                    ],
+                  ),
                   SizedBox(height: context.heightPct(12)),
                   _card(
                     child: Column(
@@ -370,9 +548,181 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
     );
   }
 
+  static const List<double> _quickAmounts = [100, 200, 500];
+
+  Widget _rechargeSection(BuildContext context) {
+    final canRecharge = _hasWallet || _hasBank;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(context.widthPct(20)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.grey200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('RECHARGE BALANCE',
+              style: TextStyle(
+                  fontSize: 10,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0)),
+          SizedBox(height: context.heightPct(12)),
+          if (!canRecharge)
+            Text(
+              'Save a wallet or bank method below first.',
+              style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                  fontStyle: FontStyle.italic),
+            )
+          else ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final amount in _quickAmounts)
+                  _AmountChip(
+                    label: '${amount.toStringAsFixed(0)} $_currency',
+                    selected:
+                        _rechargeAmountCtrl.text == amount.toStringAsFixed(0),
+                    onTap: () => setState(
+                      () => _rechargeAmountCtrl.text =
+                          amount.toStringAsFixed(0),
+                    ),
+                  ),
+              ],
+            ),
+            SizedBox(height: context.heightPct(12)),
+            _label('AMOUNT ($_currency)'),
+            TextField(
+              controller: _rechargeAmountCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Custom amount',
+                hintStyle: TextStyle(color: Colors.black38, fontSize: 14),
+                filled: true,
+                fillColor: AppColors.grey50,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            if (_hasWallet && _hasBank) ...[
+              SizedBox(height: context.heightPct(12)),
+              _label('PAY WITH'),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MethodOption(
+                      label: 'Wallet',
+                      selected: _rechargeMethod == 'wallet',
+                      onTap: () => setState(() => _rechargeMethod = 'wallet'),
+                    ),
+                  ),
+                  SizedBox(width: context.widthPct(8)),
+                  Expanded(
+                    child: _MethodOption(
+                      label: 'Bank',
+                      selected: _rechargeMethod == 'bank',
+                      onTap: () => setState(() => _rechargeMethod = 'bank'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            SizedBox(height: context.heightPct(16)),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE91E63),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: _recharging
+                    ? null
+                    : () {
+                        final amount =
+                            double.tryParse(_rechargeAmountCtrl.text.trim());
+                        if (amount == null || amount <= 0) {
+                          _snack('Enter a valid amount');
+                          return;
+                        }
+                        _recharge(amount);
+                      },
+                child: _recharging
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
+                      )
+                    : Text('RECHARGE',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.0)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _sectionTitle(String text) => Text(text,
       style:
           AppTextStyles.h3(context).copyWith(fontWeight: FontWeight.bold));
+
+  /// "ACTIVE" badge on whichever method payouts currently go to, or a
+  /// "USE THIS" button on the other method once it has saved data — lets the
+  /// driver choose between wallet/bank without either overwriting the other.
+  Widget _preferredChip(String method) {
+    final hasData = method == 'wallet' ? _hasWallet : _hasBank;
+    if (_preferred == method) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.green.shade50,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_circle, size: 12, color: Colors.green),
+            const SizedBox(width: 4),
+            Text('ACTIVE',
+                style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.green.shade700)),
+          ],
+        ),
+      );
+    }
+    if (!hasData) return const SizedBox.shrink();
+    return TextButton(
+      onPressed: _savingPreferred ? null : () => _choosePreferred(method),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: Size.zero,
+      ),
+      child: Text('USE THIS',
+          style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFFE91E63))),
+    );
+  }
 
   Widget _card({required Widget child}) => Container(
         padding: EdgeInsets.all(context.widthPct(16)),
@@ -408,4 +758,78 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
               borderSide: BorderSide.none),
         ),
       );
+}
+
+class _AmountChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _AmountChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFE91E63) : AppColors.grey100,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+            color: selected ? Colors.white : AppColors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MethodOption extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _MethodOption({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? Colors.pink.shade50 : AppColors.grey50,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? const Color(0xFFE91E63) : AppColors.grey200,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+            color: selected ? const Color(0xFFE91E63) : AppColors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
 }

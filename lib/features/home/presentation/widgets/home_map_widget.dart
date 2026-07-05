@@ -30,6 +30,7 @@ class HomeMapWidget extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: AppConstants.osmTileUrl,
+          subdomains: AppConstants.tileSubdomains,
           userAgentPackageName: AppConstants.tileUserAgentPackageName,
         ),
         MarkerLayer(

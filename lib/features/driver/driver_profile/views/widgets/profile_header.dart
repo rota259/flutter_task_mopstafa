@@ -109,8 +109,9 @@ class ProfileHeader extends StatelessWidget {
                   Expanded(
                     child: _StatCard(
                       label: 'Acceptance',
+                      // Backend already returns a 0-100 percentage.
                       value:
-                          '${(profile.acceptanceRate! * 100).round()}%',
+                          '${profile.acceptanceRate!.round().clamp(0, 100)}%',
                       color: AppColors.success,
                     ),
                   ),
@@ -121,8 +122,9 @@ class ProfileHeader extends StatelessWidget {
                   Expanded(
                     child: _StatCard(
                       label: 'Cancellation',
+                      // Backend already returns a 0-100 percentage.
                       value:
-                          '${(profile.cancellationRate! * 100).round()}%',
+                          '${profile.cancellationRate!.round().clamp(0, 100)}%',
                       color: AppColors.error,
                     ),
                   ),

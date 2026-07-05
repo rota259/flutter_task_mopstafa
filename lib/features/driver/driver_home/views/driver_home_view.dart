@@ -14,13 +14,13 @@ import '../../../../injection_container.dart';
 import '../../dispatch/driver_dispatch_cubit.dart';
 import '../../dispatch/driver_dispatch_state.dart';
 import '../../data/driver_repo.dart';
+import '../../driver_profile/cubit/driver_profile_cubit.dart';
 import '../widgets/driver_top_app_bar.dart';
 import '../widgets/driver_stats_row.dart';
 import '../widgets/driver_bonus_card.dart';
 import '../widgets/driver_offline_button.dart';
 import '../widgets/driver_available_trips.dart';
 import '../widgets/driver_bottom_nav.dart';
-import '../widgets/driver_history_panel.dart';
 
 class DriverHomeView extends StatefulWidget {
   const DriverHomeView({super.key});
@@ -34,12 +34,16 @@ class _DriverHomeViewState extends State<DriverHomeView>
   late final MapCubit _mapCubit;
 
   int _totalTrips = 0;
-  String _onlineTime = '--';
   double _acceptanceRate = 0;
   bool _statsLoading = false;
 
-  // 0 = HOME, 2 = HISTORY (matching nav indices)
-  int _activeTab = 0;
+  // Bumped to remount the bonus card so it re-fetches the real completed-trip
+  // count (which the backend only increments on trip completion).
+  int _bonusRefreshTick = 0;
+
+  // Dedupe: state.blocked stays true across rebuilds, but the dialog should
+  // only ever be open once at a time.
+  bool _blockedDialogShowing = false;
 
   @override
   void initState() {
@@ -48,6 +52,14 @@ class _DriverHomeViewState extends State<DriverHomeView>
     _mapCubit = MapCubit(getUserLocationUseCase: const GetUserLocationUseCase())
       ..initLocation();
     _fetchTodayStats();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<DriverDispatchCubit>()
+        ..restoreOnlineState()
+        ..hydrateOnlineTime();
+      // Loaded early (not just on the Profile tab) so the real photo/rating
+      // are available for the top bar and anywhere else that reads them.
+      context.read<DriverProfileCubit>().loadProfile();
+    });
   }
 
   @override
@@ -63,6 +75,7 @@ class _DriverHomeViewState extends State<DriverHomeView>
     if (state == AppLifecycleState.resumed) {
       cubit.resume();
       _fetchTodayStats();
+      if (mounted) setState(() => _bonusRefreshTick++);
     } else {
       cubit.pause();
     }
@@ -77,8 +90,6 @@ class _DriverHomeViewState extends State<DriverHomeView>
       if (!mounted) return;
       setState(() {
         _totalTrips = stats.totalTrips;
-        final hours = stats.onlineHours;
-        _onlineTime = hours > 0 ? '${hours.toStringAsFixed(1)}h' : '--';
         _acceptanceRate = stats.acceptanceRate;
       });
     } on ApiError {
@@ -86,6 +97,51 @@ class _DriverHomeViewState extends State<DriverHomeView>
     } finally {
       _statsLoading = false;
     }
+  }
+
+  Future<void> _showBlockedDialog(BuildContext context) async {
+    double balance = 0;
+    try {
+      balance = (await sl<DriverRepo>().getBalance()).platformBalance;
+    } on ApiError {
+      // best-effort — dialog still makes sense without the exact figure
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Recharge to Continue'),
+        content: Text(
+          'Your balance with the app is EGP ${balance.toStringAsFixed(2)}.\n\n'
+          'Recharge to continue receiving requests.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Later'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              // On return (recharge screen only pops, never replaces via the
+              // bottom nav), retry going online automatically — if the
+              // recharge cleared the block, the driver is online with no
+              // extra tap; if not, the dialog reopens with the fresh balance.
+              context.push('/driver/payment').then((_) {
+                if (mounted) context.read<DriverDispatchCubit>().goOnline();
+              });
+            },
+            child: const Text('Pay Now'),
+          ),
+        ],
+      ),
+    );
+    _blockedDialogShowing = false;
   }
 
   void _onGpsTap(LatLng? coords) {
@@ -104,7 +160,17 @@ class _DriverHomeViewState extends State<DriverHomeView>
         if (state.acceptedTrip != null) {
           final id = state.acceptedTrip!.id;
           context.read<DriverDispatchCubit>().consumeAccepted();
-          context.push('/driver/trip/$id').then((_) => _fetchTodayStats());
+          context.push('/driver/trip/$id').then((_) {
+            _fetchTodayStats();
+            if (mounted) setState(() => _bonusRefreshTick++);
+          });
+        }
+        if (state.blocked) {
+          if (!_blockedDialogShowing) {
+            _blockedDialogShowing = true;
+            _showBlockedDialog(context);
+          }
+          return; // dialog covers this event — skip the generic snackbar
         }
         if (state.message != null) {
           ScaffoldMessenger.of(context)
@@ -117,9 +183,7 @@ class _DriverHomeViewState extends State<DriverHomeView>
         final hasTrips = state.isOnline && state.trips.isNotEmpty;
 
         Widget body;
-        if (_activeTab == 2) {
-          body = const DriverHistoryPanel();
-        } else if (hasTrips) {
+        if (hasTrips) {
           body = const DriverAvailableTrips();
         } else {
           body = BlocProvider.value(
@@ -131,10 +195,7 @@ class _DriverHomeViewState extends State<DriverHomeView>
         return Scaffold(
           backgroundColor: AppColors.grey100,
           body: body,
-          bottomNavigationBar: DriverBottomNav(
-            activeIndex: _activeTab,
-            onTabChanged: (i) => setState(() => _activeTab = i),
-          ),
+          bottomNavigationBar: const DriverBottomNav(activeIndex: 0),
         );
       },
     );
@@ -176,11 +237,12 @@ class _DriverHomeViewState extends State<DriverHomeView>
                 DriverTopAppBar(isOnline: isOnline),
                 DriverStatsRow(
                   totalTrips: _totalTrips,
-                  onlineTime: _onlineTime,
+                  accumulatedOnlineToday: state.accumulatedOnlineToday,
+                  onlineSince: state.onlineSince,
                   acceptanceRate: _acceptanceRate,
                 ),
                 SizedBox(height: context.heightPct(16)),
-                const DriverBonusCard(),
+                DriverBonusCard(key: ValueKey(_bonusRefreshTick)),
                 if (isOnline) ...[
                   SizedBox(height: context.heightPct(16)),
                   Padding(

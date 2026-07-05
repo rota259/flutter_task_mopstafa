@@ -1,9 +1,9 @@
 class ApiEndpoints {
-  ApiEndpoints._();
+  ApiEndpoints._(); 
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'http://192.168.1.11:3000',
+    defaultValue: 'http://192.168.1.10:3000',
   );
 
   // ── Auth ────────────────────────────────────────────────────────────────
@@ -19,11 +19,13 @@ class ApiEndpoints {
 
   // ── Trips ───────────────────────────────────────────────────────────────
   static const String trips = '/api/trips';
+  static const String requestTrip = '/api/trips/request';
   static const String availableTrips = '/api/trips/available';
   static String trip(String id) => '/api/trips/$id';
   static String acceptTrip(String id) => '/api/trips/$id/accept';
   static String startTrip(String id) => '/api/trips/$id/start';
-  static String completeTrip(String id) => '/api/trips/$id/complete';
+  // Backend route is /:id/end (not /complete).
+  static String completeTrip(String id) => '/api/trips/$id/end';
   static String cancelTrip(String id) => '/api/trips/$id/cancel';
   static String rateTrip(String id) => '/api/trips/$id/rate';
   static const String activeTrip = '/api/trips/active';
@@ -44,12 +46,20 @@ class ApiEndpoints {
   static const String driverStats = '/api/driver/stats';
   static const String driverEarnings = '/api/driver/earnings';
   static const String driverBalance = '/api/driver/balance';
+  static const String driverBalanceRecharge = '/api/driver/balance/recharge';
   static const String driverBonus = '/api/driver/bonus';
   static const String driverTrips = '/api/driver/trips';
+
+  // Goals
+  static const String driverGoals = '/api/driver/goals';
+
+  // Vehicle
+  static const String driverVehicle = '/api/driver/vehicle';
 
   // Payout
   static const String driverWallet = '/api/driver/wallet';
   static const String driverBank = '/api/driver/bank';
+  static const String driverPayoutMethod = '/api/driver/payout-method';
 
   // Documents
   static const String driverDocuments = '/api/driver/documents';

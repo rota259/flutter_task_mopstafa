@@ -7,6 +7,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../auth/cubit/auth_cubit.dart';
+import '../../../../core/services/session_manager.dart';
+import '../../../../injection_container.dart';
 import '../data/models/driver_model.dart';
 import '../data/models/verification_model.dart';
 import '../cubit/driver_profile_cubit.dart';
@@ -15,6 +17,7 @@ import 'widgets/goal_progress_card.dart';
 import 'widgets/lifetime_highlights.dart';
 import 'widgets/profile_header.dart';
 import 'widgets/verification_section.dart';
+import '../../driver_home/widgets/driver_bottom_nav.dart';
 
 class DriverProfileView extends StatefulWidget {
   const DriverProfileView({super.key});
@@ -35,10 +38,14 @@ class _DriverProfileViewState extends State<DriverProfileView> {
     final image = await picker.pickImage(source: ImageSource.gallery);
     if (image == null || !mounted) return;
     try {
-      await context.read<DriverProfileCubit>().uploadDocument(
-            type: type,
-            filePath: image.path,
-          );
+      if (type == VerificationDocumentType.profilePhoto) {
+        await context.read<DriverProfileCubit>().uploadProfilePhoto(image.path);
+      } else {
+        await context.read<DriverProfileCubit>().uploadDocument(
+              type: type,
+              filePath: image.path,
+            );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -132,7 +139,7 @@ class _DriverProfileViewState extends State<DriverProfileView> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            onPressed: () => context.push('/signup'),
+                            onPressed: () => _switchToRider(context),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: const [
@@ -188,54 +195,19 @@ class _DriverProfileViewState extends State<DriverProfileView> {
           );
         },
       ),
-      bottomNavigationBar: _buildBottomNavMenu(context),
+      bottomNavigationBar: const DriverBottomNav(activeIndex: 3),
     );
   }
 
-  Widget _buildBottomNavMenu(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 4,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavIcon(
-                icon: Icons.dashboard_outlined,
-                label: 'HOME',
-                onTap: () => context.go('/driver/home'),
-              ),
-              _NavIcon(
-                icon: Icons.account_balance_wallet_outlined,
-                label: 'EARNINGS',
-                onTap: () => context.go('/driver/earnings'),
-              ),
-              _NavIcon(
-                icon: Icons.history,
-                label: 'HISTORY',
-                onTap: () => context.go('/driver/home'),
-              ),
-              _NavIcon(
-                icon: Icons.person,
-                label: 'PROFILE',
-                isActive: true,
-                onTap: () {},
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Future<void> _switchToRider(BuildContext context) async {
+    final session = sl<SessionManager>();
+    final hasRiderSession = await session.hasRiderSession();
+    if (hasRiderSession) {
+      await session.swapToRider();
+      if (context.mounted) context.go('/home');
+    } else {
+      if (context.mounted) context.push('/login');
+    }
   }
 }
 
@@ -246,95 +218,172 @@ class _VehicleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(context.widthPct(20)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.grey200),
-      ),
-      child: Stack(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'CURRENT VEHICLE',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
+    final hasVehicle = profile.licensePlate.isNotEmpty ||
+        profile.vehicleDisplay.isNotEmpty;
+
+    return GestureDetector(
+      onTap: () => _showVehicleDialog(context),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(context.widthPct(20)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.grey200),
+        ),
+        child: Stack(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'CURRENT VEHICLE',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    Icon(Icons.edit, color: Colors.grey.shade300, size: 14),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                profile.licensePlate.isNotEmpty ? profile.licensePlate : '—',
-                style: AppTextStyles.h2(context).copyWith(
-                  fontWeight: FontWeight.w900,
-                  color: Colors.blueGrey.shade900,
+                const SizedBox(height: 8),
+                if (hasVehicle) ...[
+                  Text(
+                    profile.licensePlate.isNotEmpty ? profile.licensePlate : '\u2014',
+                    style: AppTextStyles.h2(context).copyWith(
+                      fontWeight: FontWeight.w900,
+                      color: Colors.blueGrey.shade900,
+                    ),
+                  ),
+                  Text(
+                    profile.vehicleDisplay.isNotEmpty
+                        ? profile.vehicleDisplay
+                        : '\u2014',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ] else ...[
+                  Text(
+                    'Tap to add vehicle',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Opacity(
+                opacity: 0.15,
+                child: Icon(
+                  Icons.electric_car,
+                  color: Colors.pink.shade200,
+                  size: 40,
                 ),
-              ),
-              Text(
-                profile.vehicleDisplay.isNotEmpty
-                    ? profile.vehicleDisplay
-                    : '—',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            ],
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Opacity(
-              opacity: 0.15,
-              child: Icon(
-                Icons.electric_car,
-                color: Colors.pink.shade200,
-                size: 40,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
 
-class _NavIcon extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
+  void _showVehicleDialog(BuildContext context) {
+    final makeCtrl = TextEditingController(text: profile.carMake);
+    final modelCtrl = TextEditingController(text: profile.carModel);
+    final colorCtrl = TextEditingController(text: profile.carColor);
+    final plateCtrl = TextEditingController(text: profile.licensePlate);
+    final yearCtrl = TextEditingController(text: profile.carYear);
+    final isChange = profile.licensePlate.isNotEmpty;
 
-  const _NavIcon({
-    required this.icon,
-    required this.label,
-    this.isActive = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            color: isActive ? AppColors.primary : AppColors.grey400,
-            size: 24,
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isChange ? 'Change Vehicle' : 'Add Vehicle'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isChange)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'Enter new vehicle details from scratch',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  ),
+                ),
+              TextField(
+                controller: makeCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Make',
+                  hintText: 'e.g. Toyota',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: modelCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Model',
+                  hintText: 'e.g. Corolla',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: colorCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Color',
+                  hintText: 'e.g. White',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: plateCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Plate Number',
+                  hintText: 'e.g. ABC 1234',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: yearCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Year',
+                  hintText: 'e.g. 2024',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 9,
-              color: isActive ? AppColors.primary : AppColors.grey400,
-              fontWeight: FontWeight.bold,
-            ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              context.read<DriverProfileCubit>().updateVehicle({
+                'make': makeCtrl.text.trim(),
+                'model': modelCtrl.text.trim(),
+                'color': colorCtrl.text.trim(),
+                'plateNumber': plateCtrl.text.trim(),
+                'year': int.tryParse(yearCtrl.text.trim()) ?? 0,
+              });
+              Navigator.pop(ctx);
+            },
+            child: Text(isChange ? 'Save New Vehicle' : 'Save'),
           ),
         ],
       ),

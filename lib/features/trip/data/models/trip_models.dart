@@ -19,12 +19,15 @@ TripStatus tripStatusFromString(String? value) {
     case 'requested':
     case 'pending':
     case 'searching':
+    case 'matching':
     case 'created':
       return TripStatus.requested;
     case 'accepted':
     case 'matched':
     case 'assigned':
     case 'driver_assigned':
+    case 'driver_en_route':
+    case 'arrived':
       return TripStatus.accepted;
     case 'in_progress':
     case 'inprogress':
@@ -67,25 +70,35 @@ class GeoPoint {
   static GeoPoint? fromJson(dynamic json) {
     if (json is! Map) return null;
     final map = Map<String, dynamic>.from(json);
-    final lat = map.dbl(['lat', 'latitude', 'y']);
-    final lng = map.dbl(['lng', 'lon', 'lng', 'longitude', 'x']);
-    if (lat == null || lng == null) {
-      // Some backends nest under coordinates:[lng,lat] (GeoJSON order).
-      final coords = map.pick(['coordinates', 'location.coordinates']);
-      if (coords is List && coords.length >= 2) {
-        return GeoPoint(
-          lat: (coords[1] as num).toDouble(),
-          lng: (coords[0] as num).toDouble(),
-          address: map.str(['address', 'name', 'label']),
-        );
+    final address = map.str(['address', 'name', 'label']);
+
+    // Backend shape: coordinates is an OBJECT { lat, lng }.
+    final coords = map.pick(['coordinates', 'location.coordinates']);
+    if (coords is Map) {
+      final c = Map<String, dynamic>.from(coords);
+      final lat = c.dbl(['lat', 'latitude']);
+      final lng = c.dbl(['lng', 'lon', 'longitude']);
+      if (lat != null && lng != null) {
+        return GeoPoint(lat: lat, lng: lng, address: address);
       }
-      return null;
     }
-    return GeoPoint(
-      lat: lat,
-      lng: lng,
-      address: map.str(['address', 'name', 'label']),
-    );
+
+    // Flat shape: { lat, lng }.
+    final lat = map.dbl(['lat', 'latitude', 'y']);
+    final lng = map.dbl(['lng', 'lon', 'longitude', 'x']);
+    if (lat != null && lng != null) {
+      return GeoPoint(lat: lat, lng: lng, address: address);
+    }
+
+    // GeoJSON array [lng, lat].
+    if (coords is List && coords.length >= 2) {
+      return GeoPoint(
+        lat: (coords[1] as num).toDouble(),
+        lng: (coords[0] as num).toDouble(),
+        address: address,
+      );
+    }
+    return null;
   }
 }
 
@@ -210,7 +223,8 @@ class TripModel {
 
   factory TripModel.fromJson(Map<String, dynamic> json) {
     // unwrap { data: {...} } / { trip: {...} }
-    final map = json.mapField(['data', 'trip', 'result']) ?? json;
+    // Backend wraps as { success, message, data: { trip: {...} } }.
+    final map = json.mapField(['data.trip', 'trip', 'data', 'result']) ?? json;
 
     final rawStatus = map.str(['status', 'state', 'tripStatus']) ?? '';
 
@@ -231,6 +245,32 @@ class TripModel {
 
     final geo = RouteEstimate.fromJson(map);
 
+    // fare may be a flat number or an object { total, ... }.
+    double? fare =
+        map.dbl(['fare', 'price', 'cost', 'fareEstimate', 'estimatedFare']);
+    final fareObj = map.mapField(['fare']);
+    if (fareObj != null) {
+      fare = fareObj.dbl(['total', 'amount', 'totalFare']) ?? fare;
+    }
+
+    // routePoints: backend returns [{ lat, lng, _id }, ...].
+    var points = geo.points;
+    if (points.isEmpty) {
+      final rp = map.pick(['routePoints', 'route_points']);
+      if (rp is List) {
+        points = rp
+            .whereType<Map>()
+            .map((e) {
+              final m = Map<String, dynamic>.from(e);
+              final la = m.dbl(['lat', 'latitude']);
+              final ln = m.dbl(['lng', 'lon', 'longitude']);
+              return (la != null && ln != null) ? LatLng(la, ln) : null;
+            })
+            .whereType<LatLng>()
+            .toList();
+      }
+    }
+
     return TripModel(
       id: map.str(['id', '_id', 'tripId']) ?? '',
       status: tripStatusFromString(rawStatus),
@@ -243,12 +283,12 @@ class TripModel {
       riderName: riderName,
       // PIN: 4-digit code the driver needs to start the trip.
       pin: map.str(['pin', 'startPin', 'otp', 'code']),
-      fare: map.dbl(['fare', 'price', 'cost', 'fareEstimate', 'estimatedFare']),
+      fare: fare,
       distanceMeters: map.dbl(['distance', 'distanceMeters']),
       cancelReason: map.str(['cancelReason', 'reason', 'cancellationReason']),
       riderRating: map.dbl(['riderRating', 'ratingByDriver']),
       driverRating: map.dbl(['driverRating', 'ratingByRider']),
-      routePoints: geo.points,
+      routePoints: points,
     );
   }
 }

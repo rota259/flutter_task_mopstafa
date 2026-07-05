@@ -48,6 +48,10 @@ class _MapViewContentState extends State<MapViewContent> {
   double _currentZoom = MapConstants.initialZoom;
   String? _lastFittedDestinationKey;
   bool _isShowingDialog = false;
+  // The failure type we last showed a dialog for. Prevents the same location
+  // issue from re-opening the dialog on every retry/stream tick. Reset once a
+  // location successfully loads again.
+  LocationFailureType? _handledFailureType;
   Timer? _searchDebounce;
 
   @override
@@ -231,11 +235,13 @@ class _MapViewContentState extends State<MapViewContent> {
       return;
     }
 
-    if (_isShowingDialog) {
+    // Only show a location-failure dialog once per issue (not on a loop).
+    if (_isShowingDialog || failureType == _handledFailureType) {
       return;
     }
 
     _isShowingDialog = true;
+    _handledFailureType = failureType;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -316,6 +322,8 @@ class _MapViewContentState extends State<MapViewContent> {
       listener: (context, state) {
         if (state is MapLocationLoaded) {
           _currentCenter = state.userLocation;
+          // Location recovered — allow future issues to surface again.
+          _handledFailureType = null;
           _maybeFitCamera(state);
         }
 

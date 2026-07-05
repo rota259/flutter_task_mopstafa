@@ -29,38 +29,44 @@ class VerificationUploadCard extends StatelessWidget {
     }
   }
 
+  // Amber/yellow for "uploaded, awaiting review" — distinct from the red
+  // "not uploaded" state and the green "approved" state.
+  static const Color _pendingColor = Color(0xFFB8860B);
+
   String get _subtitle {
-    if (item.isPending) return 'Waiting for approval';
     if (item.status == VerificationStatus.rejected &&
         item.rejectionReason != null) {
       return item.rejectionReason!;
     }
-    if (item.uploadedAt != null && item.uploadedAt!.isNotEmpty) {
-      return 'Uploaded';
-    }
-    if (item.status == VerificationStatus.notUploaded) {
-      return 'Tap to upload';
-    }
     return '';
   }
 
+  /// Exactly 3 visual states the driver can be in, plus rejected:
+  ///   not uploaded → red · under review (submitted/pending) → yellow ·
+  ///   approved → green · rejected → red.
   Color get _statusColor {
-    if (item.showsCheck) return Colors.green;
-    if (item.isPending) return Colors.orange;
-    if (item.status == VerificationStatus.rejected) return AppColors.error;
-    return AppColors.textSecondary;
+    switch (item.status) {
+      case VerificationStatus.notUploaded:
+        return AppColors.error;
+      case VerificationStatus.pending:
+        return _pendingColor;
+      case VerificationStatus.approved:
+        return Colors.green;
+      case VerificationStatus.rejected:
+        return AppColors.error;
+    }
   }
 
   String get _statusLabel {
     switch (item.status) {
       case VerificationStatus.notUploaded:
-        return 'NOT UPLOADED';
+        return 'Not uploaded';
       case VerificationStatus.pending:
-        return 'PENDING';
+        return 'Under review';
       case VerificationStatus.approved:
-        return 'APPROVED';
+        return 'Approved';
       case VerificationStatus.rejected:
-        return 'REJECTED';
+        return 'Rejected';
     }
   }
 
@@ -103,12 +109,7 @@ class VerificationUploadCard extends StatelessWidget {
                       if (_subtitle.isNotEmpty)
                         Text(
                           _subtitle,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: item.isPending
-                                ? Colors.orange.shade800
-                                : AppColors.textSecondary,
-                          ),
+                          style: TextStyle(fontSize: 10, color: _statusColor),
                         ),
                     ],
                   ),
@@ -119,22 +120,19 @@ class VerificationUploadCard extends StatelessWidget {
                     Text(
                       _statusLabel,
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 10,
                         fontWeight: FontWeight.bold,
                         color: _statusColor,
                       ),
                     ),
                     const SizedBox(width: 4),
-                    if (item.showsCheck)
+                    if (item.status == VerificationStatus.approved ||
+                        item.status == VerificationStatus.pending)
                       Icon(Icons.check_circle, color: _statusColor, size: 16)
-                    else if (item.isPending)
-                      Icon(Icons.access_time_filled,
-                          color: _statusColor, size: 16)
                     else if (item.status == VerificationStatus.rejected)
                       Icon(Icons.error_outline, color: _statusColor, size: 16)
                     else
-                      Icon(Icons.upload_file,
-                          color: AppColors.textSecondary, size: 16),
+                      Icon(Icons.upload_file, color: _statusColor, size: 16),
                   ],
                 ),
               ],

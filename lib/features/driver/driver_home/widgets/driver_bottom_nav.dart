@@ -4,23 +4,24 @@ import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/utils/responsive.dart';
 
 class DriverBottomNav extends StatelessWidget {
+  /// 0 = Home, 1 = Earnings, 2 = History, 3 = Profile.
   final int activeIndex;
-  final ValueChanged<int>? onTabChanged;
 
-  const DriverBottomNav({
-    super.key,
-    this.activeIndex = 0,
-    this.onTabChanged,
-  });
+  const DriverBottomNav({super.key, this.activeIndex = 0});
+
+  // Every tab is a real route, so any tab is reachable in a single tap from any
+  // driver screen (previously History from Earnings/Profile went to Home first).
+  static const _routes = <int, String>{
+    0: '/driver/home',
+    1: '/driver/earnings',
+    2: '/driver/trips',
+    3: '/driver/profile',
+  };
 
   void _onTabTapped(BuildContext context, int index) {
     if (index == activeIndex) return;
-    if (index == 0 || index == 2) {
-      onTabChanged?.call(index);
-      return;
-    }
-    if (index == 1) context.go('/driver/earnings');
-    if (index == 3) context.go('/driver/profile');
+    final route = _routes[index];
+    if (route != null) context.go(route);
   }
 
   @override
@@ -51,6 +52,7 @@ class DriverBottomNav extends StatelessWidget {
               _NavIcon(
                 icon: Icons.account_balance_wallet_outlined,
                 label: 'EARNINGS',
+                isActive: activeIndex == 1,
                 onTap: () => _onTabTapped(context, 1),
               ),
               _NavIcon(
@@ -62,6 +64,7 @@ class DriverBottomNav extends StatelessWidget {
               _NavIcon(
                 icon: Icons.person_outline,
                 label: 'PROFILE',
+                isActive: activeIndex == 3,
                 onTap: () => _onTabTapped(context, 3),
               ),
             ],

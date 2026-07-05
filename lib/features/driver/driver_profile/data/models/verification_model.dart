@@ -10,10 +10,14 @@ enum VerificationStatus {
   static VerificationStatus fromString(String? value) {
     switch (value?.toLowerCase().replaceAll('-', '_')) {
       case 'pending':
+      case 'submitted': // backend marks a freshly uploaded doc as "submitted"
+      case 'under_review':
         return VerificationStatus.pending;
       case 'approved':
+      case 'verified':
         return VerificationStatus.approved;
       case 'rejected':
+      case 'expired':
         return VerificationStatus.rejected;
       default:
         return VerificationStatus.notUploaded;
@@ -49,12 +53,14 @@ enum VerificationDocumentType {
         return VerificationDocumentType.profilePhoto;
       case 'driver_license':
       case 'driverlicense':
+      case 'drivinglicense': // backend key: documents.drivingLicense
         return VerificationDocumentType.driverLicense;
       case 'national_id':
       case 'nationalid':
         return VerificationDocumentType.nationalId;
       case 'vehicle_license':
       case 'vehiclelicense':
+      case 'carlicense': // backend key: documents.carLicense
         return VerificationDocumentType.vehicleLicense;
       case 'criminal_record':
       case 'criminalrecord':
@@ -76,6 +82,23 @@ enum VerificationDocumentType {
         return 'vehicle_license';
       case VerificationDocumentType.criminalRecord:
         return 'criminal_record';
+    }
+  }
+
+  /// The exact key the backend expects at POST /api/driver/documents/:type
+  /// (its VALID_DOC_TYPES are camelCase and differ from [apiKey]).
+  String get backendKey {
+    switch (this) {
+      case VerificationDocumentType.driverLicense:
+        return 'drivingLicense';
+      case VerificationDocumentType.vehicleLicense:
+        return 'carLicense';
+      case VerificationDocumentType.nationalId:
+        return 'nationalId';
+      case VerificationDocumentType.criminalRecord:
+        return 'criminalRecord';
+      case VerificationDocumentType.profilePhoto:
+        return 'profilePhoto';
     }
   }
 
@@ -111,16 +134,10 @@ class VerificationItemModel {
     this.rejectionReason,
   });
 
-  /// Profile photo shows a check when any file has been uploaded.
-  bool get showsCheckForProfilePhoto =>
-      type == VerificationDocumentType.profilePhoto &&
-      status != VerificationStatus.notUploaded;
-
-  /// Other documents show a check only when approved.
-  bool get showsCheck =>
-      type == VerificationDocumentType.profilePhoto
-          ? showsCheckForProfilePhoto
-          : status == VerificationStatus.approved;
+  /// Show a check as soon as a file has been uploaded (submitted/pending/
+  /// approved) — the driver needs to see which documents are done vs missing,
+  /// not wait for admin approval.
+  bool get showsCheck => status != VerificationStatus.notUploaded;
 
   bool get isPending => status == VerificationStatus.pending;
 

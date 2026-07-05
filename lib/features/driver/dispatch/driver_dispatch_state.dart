@@ -18,6 +18,19 @@ class DriverDispatchState extends Equatable {
   /// Set when an accept succeeds — the screen navigates to the active trip.
   final TripModel? acceptedTrip;
 
+  /// Timestamp of the current online segment's start (null while offline).
+  /// The live counter = [accumulatedOnlineToday] + (now - onlineSince).
+  final DateTime? onlineSince;
+
+  /// Online time already accumulated earlier today (from previous sessions),
+  /// loaded from persistent storage. Resets to zero on a new calendar day.
+  final Duration accumulatedOnlineToday;
+
+  /// Set when going online was rejected because the platform balance is at/
+  /// below the block threshold — the UI shows a dedicated recharge dialog for
+  /// this, not a generic snackbar.
+  final bool blocked;
+
   /// Transient message (errors, "trip already taken").
   final String? message;
 
@@ -29,6 +42,9 @@ class DriverDispatchState extends Equatable {
     this.driverLocation,
     this.acceptingIds = const {},
     this.acceptedTrip,
+    this.onlineSince,
+    this.accumulatedOnlineToday = Duration.zero,
+    this.blocked = false,
     this.message,
   });
 
@@ -41,6 +57,10 @@ class DriverDispatchState extends Equatable {
     Set<String>? acceptingIds,
     TripModel? acceptedTrip,
     bool clearAccepted = false,
+    DateTime? onlineSince,
+    bool clearOnlineSince = false,
+    Duration? accumulatedOnlineToday,
+    bool? blocked,
     String? message,
     bool clearMessage = false,
   }) {
@@ -52,6 +72,10 @@ class DriverDispatchState extends Equatable {
       driverLocation: driverLocation ?? this.driverLocation,
       acceptingIds: acceptingIds ?? this.acceptingIds,
       acceptedTrip: clearAccepted ? null : (acceptedTrip ?? this.acceptedTrip),
+      onlineSince: clearOnlineSince ? null : (onlineSince ?? this.onlineSince),
+      accumulatedOnlineToday:
+          accumulatedOnlineToday ?? this.accumulatedOnlineToday,
+      blocked: blocked ?? this.blocked,
       message: clearMessage ? null : (message ?? this.message),
     );
   }
@@ -65,6 +89,9 @@ class DriverDispatchState extends Equatable {
     driverLocation,
     acceptingIds,
     acceptedTrip?.id,
+    onlineSince,
+    accumulatedOnlineToday,
+    blocked,
     message,
   ];
 }

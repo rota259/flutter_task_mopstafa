@@ -9,22 +9,30 @@ class TripRepo with RepositoryBase {
 
   TripRepo(this._client);
 
-  /// Rider requests a trip → POST /api/trips
+  /// Rider requests a trip → POST /api/trips/request
+  ///
+  /// Backend expects each endpoint nested as:
+  ///   { origin: { coordinates: {lat,lng}, address }, destination: {...} }
   Future<TripModel> requestTrip({
     required GeoPoint origin,
     required GeoPoint destination,
   }) {
     return guard(() async {
       final res = await _client.dio.post(
-        ApiEndpoints.trips,
+        ApiEndpoints.requestTrip,
         data: {
-          'origin': origin.toJson(),
-          'destination': destination.toJson(),
+          'origin': _endpointJson(origin),
+          'destination': _endpointJson(destination),
         },
       );
       return TripModel.fromJson(_asMap(res.data));
     });
   }
+
+  Map<String, dynamic> _endpointJson(GeoPoint p) => {
+    'coordinates': {'lat': p.lat, 'lng': p.lng},
+    if (p.address != null) 'address': p.address,
+  };
 
   /// GET /api/trips/:id — used by the tracking poller.
   Future<TripModel> getTrip(String id) {
@@ -57,12 +65,19 @@ class TripRepo with RepositoryBase {
     });
   }
 
-  /// POST /api/trips/:id/rate  (rider or driver)
+  /// POST /api/trips/:id/rate  (rider or driver). Backend reads `review`;
+  /// `comment` is sent too for tolerance.
   Future<void> rateTrip(String id, {required int rating, String? comment}) {
     return guard(() async {
       await _client.dio.post(
         ApiEndpoints.rateTrip(id),
-        data: {'rating': rating, 'comment': ?comment},
+        data: {
+          'rating': rating,
+          if (comment != null && comment.isNotEmpty) ...{
+            'review': comment,
+            'comment': comment,
+          },
+        },
       );
     });
   }
@@ -81,16 +96,27 @@ class TripRepo with RepositoryBase {
   Map<String, dynamic> _asMap(dynamic data) =>
       data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
 
-  /// History may be a bare list or wrapped under data/trips/results/items.
+  /// History may be a bare list, or wrapped as { data: { trips: [...] } }.
+  /// Unwrap `data` first, then drill into the list key so we don't stop at the
+  /// envelope object (which is a Map, not a List).
   List<Map<String, dynamic>> _asList(dynamic data) {
     dynamic list = data;
     if (data is Map) {
-      list = data['data'] ??
-          data['trips'] ??
-          data['results'] ??
-          data['items'] ??
-          data['docs'] ??
-          const [];
+      final inner = data['data'] ?? data;
+      if (inner is List) {
+        list = inner;
+      } else if (inner is Map) {
+        list = inner['trips'] ??
+            inner['results'] ??
+            inner['items'] ??
+            inner['docs'] ??
+            data['trips'] ??
+            data['results'] ??
+            data['items'] ??
+            const [];
+      } else {
+        list = const [];
+      }
     }
     if (list is! List) return const [];
     return list

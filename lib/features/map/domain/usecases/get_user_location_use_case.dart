@@ -34,11 +34,14 @@ class GetUserLocationUseCase {
   Stream<LatLng> locationStream() async* {
     await ensureLocationAccess();
 
+    // NOTE: no per-fix `timeLimit` here. A continuous stream that times out on
+    // every slow GPS fix throws a TimeoutException repeatedly, which surfaced as
+    // a location-timeout dialog on a loop. The one-shot `call()` above keeps its
+    // timeout for the initial fix; ongoing updates just keep the last position.
     yield* Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.best,
         distanceFilter: 5,
-        timeLimit: MapConstants.locationTimeout,
       ),
     ).map(_toLatLng).handleError((Object error) {
       if (error is TimeoutException) {

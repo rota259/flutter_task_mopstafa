@@ -7,10 +7,10 @@ class DriverEarningsCubit extends Cubit<DriverEarningsState> {
 
   DriverEarningsCubit(this._repo) : super(DriverEarningsInitial());
 
-  Future<void> loadEarnings() async {
+  Future<void> loadEarnings({int weekOffset = 0}) async {
     emit(DriverEarningsLoading());
     try {
-      final earnings = await _repo.getEarnings();
+      final earnings = await _repo.getEarnings(weekOffset: weekOffset);
       emit(DriverEarningsLoaded(earnings: earnings));
     } catch (e) {
       emit(

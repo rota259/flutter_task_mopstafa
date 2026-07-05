@@ -79,10 +79,16 @@ class MapCubit extends Cubit<MapState> {
       _locationSubscription = _getUserLocationUseCase.locationStream().listen(
         _handleLiveLocationUpdate,
         onError: (Object error, StackTrace stackTrace) {
+          // A transient error on the *continuous* stream (e.g. a slow fix)
+          // should not tear down a map that already has a location, and must
+          // not re-trigger the failure dialog. Only surface it if we have no
+          // location to show at all.
+          if (_lastLoadedState != null) return;
           _emitError(_resolveErrorMessage(error), error: error);
         },
       );
     } catch (error) {
+      if (_lastLoadedState != null) return;
       _emitError(_resolveErrorMessage(error), error: error);
     }
   }

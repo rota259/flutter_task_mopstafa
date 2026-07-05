@@ -1,33 +1,33 @@
 import 'package:equatable/equatable.dart';
+import 'package:latlong2/latlong.dart';
 
-import '../../../auth/data/models/auth_model.dart';
+import '../../../driver/data/driver_public_info.dart';
 import '../../data/models/trip_models.dart';
 
 class TripTrackingState extends Equatable {
   /// Latest trip snapshot from polling (null until first fetch).
   final TripModel? trip;
 
-  /// Assigned driver profile (loaded once the trip is accepted).
-  final UserModel? driver;
+  /// Assigned driver info (loaded once the trip is accepted).
+  final DriverPublicInfo? driver;
+
+  /// Driver's last known location (refreshed each poll while assigned).
+  final LatLng? driverLocation;
+
+  /// Estimated minutes to pickup (computed client-side from distance).
+  final int? etaMinutes;
 
   final bool loadingInitial;
-
-  /// True once we've waited past the no-driver threshold while still in
-  /// `requested` — drives the "no drivers found" retry/cancel UI.
   final bool searchTimedOut;
-
-  /// A cancel/rate action is in flight (disables the button).
   final bool actionInFlight;
-
-  /// Transient error message (e.g. a failed poll/cancel), shown in a banner.
   final String? error;
-
-  /// Set after the rider has submitted a rating.
   final bool rated;
 
   const TripTrackingState({
     this.trip,
     this.driver,
+    this.driverLocation,
+    this.etaMinutes,
     this.loadingInitial = true,
     this.searchTimedOut = false,
     this.actionInFlight = false,
@@ -39,7 +39,9 @@ class TripTrackingState extends Equatable {
 
   TripTrackingState copyWith({
     TripModel? trip,
-    UserModel? driver,
+    DriverPublicInfo? driver,
+    LatLng? driverLocation,
+    int? etaMinutes,
     bool? loadingInitial,
     bool? searchTimedOut,
     bool? actionInFlight,
@@ -50,6 +52,8 @@ class TripTrackingState extends Equatable {
     return TripTrackingState(
       trip: trip ?? this.trip,
       driver: driver ?? this.driver,
+      driverLocation: driverLocation ?? this.driverLocation,
+      etaMinutes: etaMinutes ?? this.etaMinutes,
       loadingInitial: loadingInitial ?? this.loadingInitial,
       searchTimedOut: searchTimedOut ?? this.searchTimedOut,
       actionInFlight: actionInFlight ?? this.actionInFlight,
@@ -65,7 +69,10 @@ class TripTrackingState extends Equatable {
     trip?.driverId,
     trip?.fare,
     trip?.pin,
-    driver?.id,
+    driver?.name,
+    driver?.plate,
+    driverLocation,
+    etaMinutes,
     loadingInitial,
     searchTimedOut,
     actionInFlight,

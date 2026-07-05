@@ -23,45 +23,67 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
+  HomeLoaded? get _loaded => state is HomeLoaded ? state as HomeLoaded : null;
+
+  void _update({
+    Object? pickupAddress = _keep,
+    Object? pickupCoords = _keep,
+    Object? selectedDestination = _keep,
+    Object? selectedDestinationCoords = _keep,
+    Object? savedHomeAddress = _keep,
+    Object? savedWorkAddress = _keep,
+  }) {
+    final s = _loaded;
+    if (s == null) return;
+    emit(HomeLoaded(
+      currentLocation: s.currentLocation,
+      currentLocationCoords: s.currentLocationCoords,
+      pickupAddress: pickupAddress == _keep
+          ? s.pickupAddress
+          : pickupAddress as String?,
+      pickupCoords:
+          pickupCoords == _keep ? s.pickupCoords : pickupCoords as LatLng?,
+      selectedDestination: selectedDestination == _keep
+          ? s.selectedDestination
+          : selectedDestination as String?,
+      selectedDestinationCoords: selectedDestinationCoords == _keep
+          ? s.selectedDestinationCoords
+          : selectedDestinationCoords as LatLng?,
+      savedHomeAddress: savedHomeAddress == _keep
+          ? s.savedHomeAddress
+          : savedHomeAddress as String?,
+      savedWorkAddress: savedWorkAddress == _keep
+          ? s.savedWorkAddress
+          : savedWorkAddress as String?,
+    ));
+  }
+
   void selectDestination(String? destination, {LatLng? coords}) {
-    if (state is HomeLoaded) {
-      final s = state as HomeLoaded;
-      emit(HomeLoaded(
-        currentLocation: s.currentLocation,
-        currentLocationCoords: s.currentLocationCoords,
-        selectedDestination: destination,
-        selectedDestinationCoords: coords,
-        savedHomeAddress: s.savedHomeAddress,
-        savedWorkAddress: s.savedWorkAddress,
-      ));
-    }
+    _update(
+      selectedDestination: destination,
+      selectedDestinationCoords: coords,
+    );
   }
 
-  void saveHomeAddress(String address) {
-    if (state is HomeLoaded) {
-      final s = state as HomeLoaded;
-      emit(HomeLoaded(
-        currentLocation: s.currentLocation,
-        currentLocationCoords: s.currentLocationCoords,
-        selectedDestination: s.selectedDestination,
-        selectedDestinationCoords: s.selectedDestinationCoords,
-        savedHomeAddress: address,
-        savedWorkAddress: s.savedWorkAddress,
-      ));
-    }
-  }
+  /// Clear the destination inline (rider can re-pick without leaving).
+  void clearDestination() => _update(
+        selectedDestination: null,
+        selectedDestinationCoords: null,
+      );
 
-  void saveWorkAddress(String address) {
-    if (state is HomeLoaded) {
-      final s = state as HomeLoaded;
-      emit(HomeLoaded(
-        currentLocation: s.currentLocation,
-        currentLocationCoords: s.currentLocationCoords,
-        selectedDestination: s.selectedDestination,
-        selectedDestinationCoords: s.selectedDestinationCoords,
-        savedHomeAddress: s.savedHomeAddress,
-        savedWorkAddress: address,
-      ));
-    }
-  }
+  /// Set a custom pickup (e.g. tapped on the map + reverse-geocoded).
+  void setPickup(LatLng coords, String address) =>
+      _update(pickupAddress: address, pickupCoords: coords);
+
+  /// Clear the custom pickup → reverts to current GPS.
+  void clearPickup() => _update(pickupAddress: null, pickupCoords: null);
+
+  void saveHomeAddress(String address) =>
+      _update(savedHomeAddress: address);
+
+  void saveWorkAddress(String address) =>
+      _update(savedWorkAddress: address);
 }
+
+/// Sentinel so [HomeCubit._update] can distinguish "keep" from "set to null".
+const Object _keep = Object();

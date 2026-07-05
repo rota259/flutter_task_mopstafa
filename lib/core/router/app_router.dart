@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/services/session_manager.dart';
 import '../../core/widgets/main_shell.dart';
 import '../../features/auth/views/driver_signup_view.dart';
 import '../../features/auth/views/login_view.dart';
@@ -30,6 +31,8 @@ import '../../features/trip/data/repos/maps_repo.dart';
 import '../../features/trip/data/repos/trip_repo.dart';
 import '../../features/trip/presentation/tracking/trip_tracking_cubit.dart';
 import '../../features/trip/presentation/tracking/trip_tracking_screen.dart';
+import '../../features/trips/data/models/trip_model.dart';
+import '../../features/trips/views/trip_details_view.dart';
 import '../../features/trips/views/trip_history_view.dart';
 import '../../injection_container.dart';
 
@@ -74,6 +77,15 @@ class AppRouter {
         builder: (context, state) => const PickOnMapView(),
       ),
 
+      // ── Trip history details (rider & driver) ─────────────────────────────
+      GoRoute(
+        path: '/trip-details/:id',
+        builder: (context, state) => TripDetailsView(
+          tripId: state.pathParameters['id']!,
+          initialTrip: state.extra is TripModel ? state.extra as TripModel : null,
+        ),
+      ),
+
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsView(),
@@ -88,7 +100,9 @@ class AppRouter {
       GoRoute(
         path: '/driver/home',
         builder: (context, state) => BlocProvider<DriverDispatchCubit>(
-          create: (_) => DriverDispatchCubit(sl<DriverRepo>()),
+          create: (_) =>
+              DriverDispatchCubit(sl<DriverRepo>(), sl<SessionManager>())
+                ..hydrateOnlineTime(),
           child: const DriverHomeView(),
         ),
       ),

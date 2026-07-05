@@ -6,7 +6,42 @@ import '../../../core/network/repository_base.dart';
 import '../../auth/data/models/auth_model.dart';
 import '../../trip/data/models/trip_models.dart';
 import 'driver_models.dart';
+import 'driver_public_info.dart';
 import 'earnings_model.dart';
+
+/// Result of POST /api/trips/:id/start — the backend tracks PIN attempts and
+/// auto-cancels on the 3rd wrong attempt (all returned with HTTP 200).
+class StartTripResult {
+  final bool pinValid;
+  final bool cancelled;
+  final int? attemptsLeft;
+  final String? message;
+  final TripModel? trip;
+
+  const StartTripResult({
+    required this.pinValid,
+    required this.cancelled,
+    this.attemptsLeft,
+    this.message,
+    this.trip,
+  });
+
+  factory StartTripResult.fromResponse(Map<String, dynamic> root) {
+    final data = root.mapField(['data']) ?? root;
+    final tripMap = data.mapField(['trip']);
+    // "Trip started" success has no pinValid flag but does carry the trip.
+    final hasTrip = tripMap != null;
+    final pinValid = data.boolean(['pinValid']) ??
+        (hasTrip && tripMap.str(['status']) != 'cancelled');
+    return StartTripResult(
+      pinValid: pinValid,
+      cancelled: data.boolean(['cancelled']) ?? false,
+      attemptsLeft: data.integer(['attemptsLeft']),
+      message: root.str(['message']),
+      trip: hasTrip ? TripModel.fromJson(tripMap) : null,
+    );
+  }
+}
 
 /// Driver-side endpoints (/api/driver/* and the driver trip actions).
 /// All real HTTP. No mocks.
@@ -52,13 +87,17 @@ class DriverRepo with RepositoryBase {
   }
 
   /// POST /api/trips/:id/start { pin }
-  Future<TripModel> startTrip(String id, {required String pin}) {
+  ///
+  /// The backend returns HTTP 200 even for a wrong PIN, with
+  /// data: { pinValid, cancelled, attemptsLeft, trip? }. After 3 wrong
+  /// attempts it auto-cancels the trip.
+  Future<StartTripResult> startTrip(String id, {required String pin}) {
     return guard(() async {
       final res = await _client.dio.post(
         ApiEndpoints.startTrip(id),
         data: {'pin': pin},
       );
-      return TripModel.fromJson(_asMap(res.data));
+      return StartTripResult.fromResponse(_asMap(res.data));
     });
   }
 
@@ -96,6 +135,23 @@ class DriverRepo with RepositoryBase {
     });
   }
 
+  /// PATCH /api/driver/balance/recharge { amount, method } — driver tops up
+  /// their own platform balance via the (mock, for now) payment gateway.
+  /// Auto-unblocks server-side the moment the new balance clears the
+  /// threshold.
+  Future<DriverBalanceModel> rechargeBalance({
+    required double amount,
+    required String method,
+  }) {
+    return guard(() async {
+      final res = await _client.dio.patch(
+        ApiEndpoints.driverBalanceRecharge,
+        data: {'amount': amount, 'method': method},
+      );
+      return DriverBalanceModel.fromJson(_asMap(res.data));
+    });
+  }
+
   Future<DriverBonusModel> getBonus() {
     return guard(() async {
       final res = await _client.dio.get(ApiEndpoints.driverBonus);
@@ -116,6 +172,18 @@ class DriverRepo with RepositoryBase {
     });
   }
 
+  /// PATCH /api/driver/payout-method { preferred: 'wallet'|'bank' } — choose
+  /// which already-saved method payouts go to. Does not touch either
+  /// method's saved data.
+  Future<void> setPreferredPayoutMethod(String preferred) {
+    return guard(() async {
+      await _client.dio.patch(
+        ApiEndpoints.driverPayoutMethod,
+        data: {'preferred': preferred},
+      );
+    });
+  }
+
   /// GET /api/driver/profile — the logged-in driver.
   Future<UserModel> myProfile() {
     return guard(() async {
@@ -133,8 +201,19 @@ class DriverRepo with RepositoryBase {
       final res = await _client.dio.get(ApiEndpoints.driverProfileById(id));
       final map = _asMap(res.data);
       return UserModel.fromJson(
-        map.mapField(['data', 'driver', 'profile', 'user']) ?? map,
+        map.mapField(['data.user', 'data', 'driver', 'profile', 'user']) ?? map,
       );
+    });
+  }
+
+  /// GET /api/driver/profile/:id — rider-facing info: name, rating, vehicle and
+  /// last known location (for the tracking screen).
+  Future<DriverPublicInfo> driverPublicInfo(String id) {
+    return guard(() async {
+      final res = await _client.dio.get(ApiEndpoints.driverProfileById(id));
+      final map = _asMap(res.data);
+      final data = map.mapField(['data']) ?? map;
+      return DriverPublicInfo.fromResponse(data);
     });
   }
 
@@ -144,11 +223,20 @@ class DriverRepo with RepositoryBase {
   List<Map<String, dynamic>> _asList(dynamic data) {
     dynamic list = data;
     if (data is Map) {
-      list = data['data'] ??
-          data['trips'] ??
-          data['results'] ??
-          data['items'] ??
-          const [];
+      // Unwrap { data: ... } first, then look for the list (it may be the
+      // value itself, or nested as data.trips / data.results / data.items).
+      final inner = data['data'] ?? data;
+      if (inner is List) {
+        list = inner;
+      } else if (inner is Map) {
+        list = inner['trips'] ??
+            inner['results'] ??
+            inner['items'] ??
+            data['trips'] ??
+            data['results'] ??
+            data['items'] ??
+            const [];
+      }
     }
     if (list is! List) return const [];
     return list

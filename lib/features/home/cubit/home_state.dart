@@ -15,6 +15,11 @@ class HomeLoading extends HomeState {}
 class HomeLoaded extends HomeState {
   final String? currentLocation;
   final LatLng? currentLocationCoords;
+
+  /// Custom pickup chosen on the map (null → defaults to current GPS).
+  final String? pickupAddress;
+  final LatLng? pickupCoords;
+
   final String? selectedDestination;
   final LatLng? selectedDestinationCoords;
   final String? savedHomeAddress;
@@ -23,16 +28,27 @@ class HomeLoaded extends HomeState {
   const HomeLoaded({
     this.currentLocation,
     this.currentLocationCoords,
+    this.pickupAddress,
+    this.pickupCoords,
     this.selectedDestination,
     this.selectedDestinationCoords,
     this.savedHomeAddress,
     this.savedWorkAddress,
   });
 
+  /// The coordinates sent as the trip origin: custom pickup, else current GPS.
+  LatLng? get originCoords => pickupCoords ?? currentLocationCoords;
+
+  /// Label shown in the pickup field.
+  String get pickupLabel =>
+      pickupAddress ?? currentLocation ?? 'Current Location';
+
   @override
   List<Object?> get props => [
     currentLocation,
     currentLocationCoords,
+    pickupAddress,
+    pickupCoords,
     selectedDestination,
     selectedDestinationCoords,
     savedHomeAddress,

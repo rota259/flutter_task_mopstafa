@@ -63,15 +63,17 @@ class DioClient {
       InterceptorsWrapper(onRequest: _onRequest, onError: _onError),
     );
 
-    // Temporary diagnostic logging (debug builds only).
+    // Diagnostic logging (debug builds only) — errors ONLY, so the 4s driver
+    // polling doesn't flood the console. Flip the flags on if you need to
+    // inspect a specific request/response again.
     if (kDebugMode) {
       _dio.interceptors.add(
         LogInterceptor(
-          request: true,
-          requestHeader: true,
-          requestBody: true,
+          request: false,
+          requestHeader: false,
+          requestBody: false,
           responseHeader: false,
-          responseBody: true,
+          responseBody: false,
           error: true,
           logPrint: (o) => debugPrint('[Dio] $o'),
         ),

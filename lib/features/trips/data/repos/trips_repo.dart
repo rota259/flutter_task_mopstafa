@@ -19,15 +19,40 @@ class TripsRepo with RepositoryBase {
     });
   }
 
+  /// GET /api/trips/:id — full details for the trip-details screen (populates
+  /// rider + driver).
+  Future<TripModel> getTripById(String id) {
+    return guard(() async {
+      final res = await _dioClient.dio.get(ApiEndpoints.trip(id));
+      return TripModel.fromJson(_asMap(res.data));
+    });
+  }
+
+  Map<String, dynamic> _asMap(dynamic data) =>
+      data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+
+  /// The history envelope is { success, message, data: { trips: [...],
+  /// pagination } }, so we must unwrap `data` and THEN drill into `trips`.
+  /// (The previous version stopped at `data` — a Map, not a List — and silently
+  /// returned an empty list, which is why history always looked empty.)
   List<Map<String, dynamic>> _asList(dynamic data) {
     dynamic list = data;
     if (data is Map) {
-      list = data['data'] ??
-          data['trips'] ??
-          data['results'] ??
-          data['items'] ??
-          data['docs'] ??
-          const [];
+      final inner = data['data'] ?? data;
+      if (inner is List) {
+        list = inner;
+      } else if (inner is Map) {
+        list = inner['trips'] ??
+            inner['results'] ??
+            inner['items'] ??
+            inner['docs'] ??
+            data['trips'] ??
+            data['results'] ??
+            data['items'] ??
+            const [];
+      } else {
+        list = const [];
+      }
     }
     if (list is! List) return const [];
     return list

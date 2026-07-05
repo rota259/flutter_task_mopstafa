@@ -4,11 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/network/api_error.dart';
+import '../../../../core/services/session_manager.dart';
+import '../../../../core/utils/online_time_format.dart';
 import '../../../../injection_container.dart';
 import '../../../trips/data/models/trip_model.dart';
 import '../../../trips/data/repos/trips_repo.dart';
+import '../../../trips/views/widgets/trip_history_card.dart';
 import '../../driver_earnings/cubit/driver_earnings_cubit.dart';
 import '../../driver_earnings/cubit/driver_earnings_state.dart';
+import '../../driver_home/widgets/driver_bottom_nav.dart';
 
 class DriverTripHistoryView extends StatefulWidget {
   const DriverTripHistoryView({super.key});
@@ -21,12 +25,20 @@ class _DriverTripHistoryViewState extends State<DriverTripHistoryView> {
   List<TripModel>? _trips;
   String? _error;
   bool _loading = true;
+  int? _weekOnlineSeconds;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadOnlineWeek();
     context.read<DriverEarningsCubit>().loadEarnings();
+  }
+
+  Future<void> _loadOnlineWeek() async {
+    final secs = await sl<SessionManager>().onlineSecondsThisWeek();
+    if (!mounted) return;
+    setState(() => _weekOnlineSeconds = secs);
   }
 
   Future<void> _load() async {
@@ -66,9 +78,36 @@ class _DriverTripHistoryViewState extends State<DriverTripHistoryView> {
       ),
       body: Column(
         children: [
+          _onlineWeekBar(context),
           _summaryBar(context),
           const Divider(height: 1),
           Expanded(child: _buildBody()),
+        ],
+      ),
+      bottomNavigationBar: const DriverBottomNav(activeIndex: 2),
+    );
+  }
+
+  Widget _onlineWeekBar(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      color: AppColors.grey100,
+      child: Row(
+        children: [
+          Icon(Icons.timer_outlined, size: 16, color: AppColors.primary),
+          const SizedBox(width: 8),
+          Text('Online this week: ',
+              style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600)),
+          Text(
+            _weekOnlineSeconds == null
+                ? '—'
+                : formatHoursMinutes(_weekOnlineSeconds!),
+            style: TextStyle(
+                fontWeight: FontWeight.bold, color: AppColors.primary),
+          ),
         ],
       ),
     );
@@ -150,46 +189,14 @@ class _DriverTripHistoryViewState extends State<DriverTripHistoryView> {
     }
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView.separated(
+      child: ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: trips.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (context, i) {
           final t = trips[i];
-          return ListTile(
-            contentPadding: const EdgeInsets.symmetric(vertical: 8),
-            leading: CircleAvatar(
-              backgroundColor: t.status.toLowerCase().contains('cancel')
-                  ? AppColors.error.withValues(alpha: 0.1)
-                  : AppColors.primary.withValues(alpha: 0.1),
-              child: Icon(
-                t.status.toLowerCase().contains('cancel')
-                    ? Icons.cancel_outlined
-                    : Icons.check_circle_outline,
-                color: t.status.toLowerCase().contains('cancel')
-                    ? AppColors.error
-                    : AppColors.primary,
-              ),
-            ),
-            title: Text(t.pickup,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.dropoff, maxLines: 1, overflow: TextOverflow.ellipsis),
-                if (t.date.isNotEmpty || t.time.isNotEmpty)
-                  Text('${t.date} ${t.time}'.trim(),
-                      style: TextStyle(
-                          fontSize: 11, color: AppColors.textSecondary)),
-              ],
-            ),
-            trailing: Text(
-              t.price > 0 ? 'EGP ${t.price.toStringAsFixed(0)}' : '',
-              style: TextStyle(
-                  fontWeight: FontWeight.bold, color: AppColors.primary),
-            ),
+          return TripHistoryCard(
+            trip: t,
+            onTap: () => context.push('/trip-details/${t.id}', extra: t),
           );
         },
       ),

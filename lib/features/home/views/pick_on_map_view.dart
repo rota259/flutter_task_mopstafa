@@ -61,6 +61,7 @@ class _PickOnMapViewState extends State<PickOnMapView> {
             children: [
               TileLayer(
                 urlTemplate: AppConstants.osmTileUrl,
+                subdomains: AppConstants.tileSubdomains,
                 userAgentPackageName: AppConstants.tileUserAgentPackageName,
               ),
               if (_picked != null)

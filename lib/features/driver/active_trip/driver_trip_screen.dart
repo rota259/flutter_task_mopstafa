@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/services/location_service.dart';
 import '../../trip/data/models/trip_models.dart';
 import 'driver_trip_cubit.dart';
 import 'driver_trip_state.dart';
@@ -22,6 +24,8 @@ class _DriverTripScreenState extends State<DriverTripScreen>
     with WidgetsBindingObserver {
   final _mapController = MapController();
   final _pinController = TextEditingController();
+  final _commentController = TextEditingController();
+  int _rating = 5;
 
   @override
   void initState() {
@@ -33,7 +37,41 @@ class _DriverTripScreenState extends State<DriverTripScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pinController.dispose();
+    _commentController.dispose();
     super.dispose();
+  }
+
+  /// Open external navigation to [lat],[lng]. Requests location permission
+  /// first (best-effort) so navigation has GPS, then tries, in order, the
+  /// Google Maps turn-by-turn intent, a generic geo: intent, and finally the
+  /// Maps web URL. Launching directly (instead of gating on canLaunchUrl, which
+  /// is unreliable on Android 11+) and falling through the list makes this work
+  /// whether or not the Maps app is installed.
+  Future<void> _navigateTo(double lat, double lng) async {
+    try {
+      await LocationService.getCurrentLocation();
+    } catch (_) {
+      // permission denied/unavailable — still open maps
+    }
+    final candidates = <Uri>[
+      Uri.parse('google.navigation:q=$lat,$lng&mode=d'),
+      Uri.parse('geo:$lat,$lng?q=$lat,$lng'),
+      Uri.parse(
+          'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng'),
+    ];
+    for (final uri in candidates) {
+      try {
+        if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+      } catch (_) {
+        // Scheme not handled on this device — try the next candidate.
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Could not open maps for navigation')),
+      );
   }
 
   @override
@@ -100,6 +138,7 @@ class _DriverTripScreenState extends State<DriverTripScreen>
       children: [
         TileLayer(
           urlTemplate: AppConstants.osmTileUrl,
+          subdomains: AppConstants.tileSubdomains,
           userAgentPackageName: AppConstants.tileUserAgentPackageName,
         ),
         if (line.length >= 2)
@@ -198,15 +237,8 @@ class _DriverTripScreenState extends State<DriverTripScreen>
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
             ),
-            onPressed: () async {
-              final lat = state.trip!.origin!.lat;
-              final lng = state.trip!.origin!.lng;
-              final uri = Uri.parse(
-                  'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng');
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
+            onPressed: () =>
+                _navigateTo(state.trip!.origin!.lat, state.trip!.origin!.lng),
           ),
         const SizedBox(height: 12),
         if (!state.arrived)
@@ -216,20 +248,49 @@ class _DriverTripScreenState extends State<DriverTripScreen>
             child: const Text('Arrived at pickup'),
           )
         else
-          // PIN disabled for now — start trip directly
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: state.actionInFlight
-                ? null
-                : () => context.read<DriverTripCubit>().startTripNoPIN(),
-            child: state.actionInFlight
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
-                : const Text('Start Trip'),
+          _pinEntry(context, state),
+      ],
+    );
+  }
+
+  Widget _pinEntry(BuildContext context, DriverTripState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text("Enter the rider's 4-digit PIN to start"),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _pinController,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 24, letterSpacing: 12),
+          decoration: InputDecoration(
+            counterText: '',
+            errorText: state.pinError,
+            border: const OutlineInputBorder(),
+            hintText: '••••',
           ),
+        ),
+        const SizedBox(height: 12),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+          onPressed: state.actionInFlight
+              ? null
+              : () {
+                  final pin = _pinController.text.trim();
+                  if (pin.length == 4) {
+                    context.read<DriverTripCubit>().startTrip(pin);
+                  }
+                },
+          child: state.actionInFlight
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
+              : const Text('Start Trip'),
+        ),
       ],
     );
   }
@@ -263,15 +324,8 @@ class _DriverTripScreenState extends State<DriverTripScreen>
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
             ),
-            onPressed: () async {
-              final lat = state.trip!.destination!.lat;
-              final lng = state.trip!.destination!.lng;
-              final uri = Uri.parse(
-                  'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng');
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
+            onPressed: () => _navigateTo(
+                state.trip!.destination!.lat, state.trip!.destination!.lng),
           ),
         const SizedBox(height: 12),
         ElevatedButton(
@@ -292,27 +346,81 @@ class _DriverTripScreenState extends State<DriverTripScreen>
   }
 
   Widget _completedPanel(BuildContext context, DriverTripState state) {
+    if (state.rated) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.check_circle, color: Colors.green, size: 44),
+          const SizedBox(height: 10),
+          const Text('Thanks for your feedback!'),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => context.go('/driver/home'),
+              child: const Text('Done'),
+            ),
+          ),
+        ],
+      );
+    }
     final fare = state.trip?.fare;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.check_circle, color: Colors.green, size: 44),
-        const SizedBox(height: 10),
+        const Icon(Icons.check_circle, color: Colors.green, size: 40),
+        const SizedBox(height: 8),
         Text('Trip completed',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge),
         if (fare != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Center(
             child: Text('You earned EGP ${fare.toStringAsFixed(2)}',
                 style: Theme.of(context).textTheme.titleMedium),
           ),
         ],
         const SizedBox(height: 16),
+        const Text('Rate your rider'),
+        const SizedBox(height: 8),
+        Center(
+          child: RatingBar.builder(
+            initialRating: _rating.toDouble(),
+            minRating: 1,
+            allowHalfRating: false,
+            itemCount: 5,
+            itemBuilder: (context, _) =>
+                const Icon(Icons.star, color: Colors.amber),
+            onRatingUpdate: (v) => _rating = v.toInt(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _commentController,
+          decoration: const InputDecoration(
+            hintText: 'Add a comment (optional)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 14),
         ElevatedButton(
-          onPressed: () => context.go('/driver/home'),
-          child: const Text('Back to dispatch'),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+          onPressed: state.actionInFlight
+              ? null
+              : () => context.read<DriverTripCubit>().rate(
+                    rating: _rating,
+                    comment: _commentController.text.trim().isEmpty
+                        ? null
+                        : _commentController.text.trim(),
+                  ),
+          child: state.actionInFlight
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
+              : const Text('Submit rating'),
         ),
       ],
     );

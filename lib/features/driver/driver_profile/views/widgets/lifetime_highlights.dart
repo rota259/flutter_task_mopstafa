@@ -31,13 +31,19 @@ class LifetimeHighlights extends StatelessWidget {
             label: 'Rating',
             value: profile.rating > 0
                 ? profile.rating.toStringAsFixed(1)
-                : '—',
+                : '\u2014',
           ),
           SizedBox(height: context.heightPct(8)),
           _HighlightRow(
             icon: Icons.access_time,
             label: 'Online Duration',
-            value: profile.onlineFor.isNotEmpty ? profile.onlineFor : '—',
+            value: profile.onlineFor.isNotEmpty ? profile.onlineFor : '\u2014',
+          ),
+          SizedBox(height: context.heightPct(8)),
+          _HighlightRow(
+            icon: Icons.trip_origin,
+            label: 'Completed Trips',
+            value: '${profile.completedTrips}',
           ),
         ],
       ),

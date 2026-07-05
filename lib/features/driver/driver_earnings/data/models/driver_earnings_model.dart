@@ -11,6 +11,11 @@ class DriverEarningsModel {
   final double pendingBalance;
   final List<DailyEarning> weeklyBreakdown;
 
+  /// Week navigation (0 = current week, 1 = last week, …) + its date range.
+  final int weekOffset;
+  final String weekStart;
+  final String weekEnd;
+
   DriverEarningsModel({
     required this.totalEarnings,
     required this.totalTrips,
@@ -20,6 +25,9 @@ class DriverEarningsModel {
     required this.totalLifetime,
     required this.pendingBalance,
     required this.weeklyBreakdown,
+    this.weekOffset = 0,
+    this.weekStart = '',
+    this.weekEnd = '',
   });
 
   /// Parse from the `data` map inside { success, message, data }.
@@ -53,20 +61,32 @@ class DriverEarningsModel {
       totalLifetime: lifetime,
       pendingBalance: pending,
       weeklyBreakdown: breakdown,
+      weekOffset: json.integer(['weekOffset']) ?? 0,
+      weekStart: json.str(['weekStart']) ?? '',
+      weekEnd: json.str(['weekEnd']) ?? '',
     );
   }
 }
 
 class DailyEarning {
   final String day;
+
+  /// Calendar date for this bar ("yyyy-MM-dd"), used to list the day's trips.
+  final String date;
   final double amount;
   final int trips;
 
-  DailyEarning({required this.day, required this.amount, required this.trips});
+  DailyEarning({
+    required this.day,
+    required this.date,
+    required this.amount,
+    required this.trips,
+  });
 
   factory DailyEarning.fromJson(Map<String, dynamic> json) {
     return DailyEarning(
-      day: json.str(['day', 'label', 'date']) ?? '',
+      day: json.str(['day', 'label']) ?? '',
+      date: json.str(['date']) ?? '',
       amount: json.dbl(['amount', 'total', 'earnings']) ?? 0,
       trips: json.integer(['trips', 'count']) ?? 0,
     );

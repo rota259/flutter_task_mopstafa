@@ -1,43 +1,33 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/responsive.dart';
-import '../../../../../injection_container.dart';
-import '../../../../../core/services/session_manager.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../../auth/cubit/auth_state.dart';
+import '../../driver_profile/cubit/driver_profile_cubit.dart';
+import '../../driver_profile/cubit/driver_profile_state.dart';
 
-class DriverTopAppBar extends StatefulWidget {
+class DriverTopAppBar extends StatelessWidget {
   final bool isOnline;
 
   const DriverTopAppBar({super.key, required this.isOnline});
-
-  @override
-  State<DriverTopAppBar> createState() => _DriverTopAppBarState();
-}
-
-class _DriverTopAppBarState extends State<DriverTopAppBar> {
-  String? _photoPath;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPhoto();
-  }
-
-  Future<void> _loadPhoto() async {
-    final path = await sl<SessionManager>().readProfilePhoto();
-    if (mounted && path != null) setState(() => _photoPath = path);
-  }
 
   @override
   Widget build(BuildContext context) {
     final authState = context.watch<AuthCubit>().state;
     final user = authState is Authenticated ? authState.user : null;
     final displayName = user?.name ?? 'Driver';
+
+    // Same source as the Profile screen (profile.profilePhotoUrl — the real
+    // Cloudinary URL), not a local file path, so the avatar stays in sync
+    // everywhere after an upload.
+    final profileState = context.watch<DriverProfileCubit>().state;
+    final photoUrl = switch (profileState) {
+      DriverProfileLoaded(:final profile) => profile.profilePhotoUrl,
+      DriverProfileUpdating(:final profile) => profile.profilePhotoUrl,
+      _ => null,
+    };
 
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -50,8 +40,8 @@ class _DriverTopAppBarState extends State<DriverTopAppBar> {
             radius: context.widthPct(18),
             backgroundColor: Colors.blueGrey.shade800,
             backgroundImage:
-                _photoPath != null ? FileImage(File(_photoPath!)) : null,
-            child: _photoPath == null
+                photoUrl != null ? NetworkImage(photoUrl) : null,
+            child: photoUrl == null
                 ? Text(
                     displayName.isNotEmpty
                         ? displayName[0].toUpperCase()
@@ -76,7 +66,7 @@ class _DriverTopAppBarState extends State<DriverTopAppBar> {
               ),
             ),
           ),
-          if (widget.isOnline)
+          if (isOnline)
             Container(
               padding: EdgeInsets.symmetric(
                 horizontal: context.widthPct(12),

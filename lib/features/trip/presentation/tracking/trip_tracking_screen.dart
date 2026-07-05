@@ -11,8 +11,8 @@ import '../../data/models/trip_models.dart';
 import 'trip_tracking_cubit.dart';
 import 'trip_tracking_state.dart';
 
-/// Screen the rider lands on after requesting a trip. Polls trip status live
-/// and reflects each phase. Pauses polling while backgrounded.
+/// Single live trip-tracking screen. One map + one status-driven bottom card.
+/// Sections switch by trip status; polling is paused while backgrounded.
 class TripTrackingScreen extends StatefulWidget {
   const TripTrackingScreen({super.key});
 
@@ -23,8 +23,9 @@ class TripTrackingScreen extends StatefulWidget {
 class _TripTrackingScreenState extends State<TripTrackingScreen>
     with WidgetsBindingObserver {
   final _mapController = MapController();
-  int _rating = 5;
   final _commentController = TextEditingController();
+  int _rating = 5;
+  String? _lastFitKey;
 
   @override
   void initState() {
@@ -44,9 +45,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
     final cubit = context.read<TripTrackingCubit>();
     if (state == AppLifecycleState.resumed) {
       cubit.resume();
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.hidden) {
+    } else {
       cubit.pause();
     }
   }
@@ -59,6 +58,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           if (state.loadingInitial) {
             return const Center(child: CircularProgressIndicator());
           }
+          _fitCamera(state);
           return Stack(
             children: [
               _buildMap(state),
@@ -75,21 +75,52 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
   }
 
   // ── Map ────────────────────────────────────────────────────────────────
+  List<LatLng> _routeLine(TripTrackingState s) {
+    final route = s.trip?.routePoints ?? const <LatLng>[];
+    if (route.isNotEmpty) return route;
+    return [
+      if (s.trip?.origin != null) s.trip!.origin!.latLng,
+      if (s.trip?.destination != null) s.trip!.destination!.latLng,
+    ];
+  }
+
+  /// Fit the map to show pickup, destination and (if present) the driver.
+  void _fitCamera(TripTrackingState s) {
+    final pts = <LatLng>[
+      if (s.trip?.origin != null) s.trip!.origin!.latLng,
+      if (s.trip?.destination != null) s.trip!.destination!.latLng,
+      if (s.driverLocation != null) s.driverLocation!,
+    ];
+    if (pts.isEmpty) return;
+    final key = pts
+        .map((p) => '${p.latitude.toStringAsFixed(4)},'
+            '${p.longitude.toStringAsFixed(4)}')
+        .join('|');
+    if (key == _lastFitKey) return;
+    _lastFitKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        if (pts.length == 1) {
+          _mapController.move(pts.first, AppConstants.initialMapZoom);
+        } else {
+          _mapController.fitCamera(
+            CameraFit.bounds(
+              bounds: LatLngBounds.fromPoints(pts),
+              padding: const EdgeInsets.fromLTRB(60, 80, 60, 320),
+            ),
+          );
+        }
+      } catch (_) {}
+    });
+  }
+
   Widget _buildMap(TripTrackingState state) {
     final origin = state.trip?.origin?.latLng;
     final dest = state.trip?.destination?.latLng;
-    final route = state.trip?.routePoints ?? const <LatLng>[];
+    final driverLoc = state.driverLocation;
     final center = origin ?? dest ?? const LatLng(30.0444, 31.2357);
-
-    final markers = <Marker>[
-      if (origin != null)
-        _marker(origin, Icons.my_location, AppColors.primary),
-      if (dest != null) _marker(dest, Icons.location_on, AppColors.darkRed),
-    ];
-
-    final line = route.isNotEmpty
-        ? route
-        : [?origin, ?dest];
+    final line = _routeLine(state);
 
     return FlutterMap(
       mapController: _mapController,
@@ -102,28 +133,34 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       children: [
         TileLayer(
           urlTemplate: AppConstants.osmTileUrl,
+          subdomains: AppConstants.tileSubdomains,
           userAgentPackageName: AppConstants.tileUserAgentPackageName,
         ),
         if (line.length >= 2)
           PolylineLayer(
             polylines: [
-              Polyline(
-                points: line,
-                strokeWidth: 4,
-                color: AppColors.primary,
-              ),
+              Polyline(points: line, strokeWidth: 4, color: AppColors.primary),
             ],
           ),
-        MarkerLayer(markers: markers),
+        MarkerLayer(
+          markers: [
+            if (origin != null)
+              _marker(origin, Icons.my_location, AppColors.primary),
+            if (dest != null)
+              _marker(dest, Icons.location_on, AppColors.darkRed),
+            if (driverLoc != null)
+              _marker(driverLoc, Icons.local_taxi, AppColors.secondary),
+          ],
+        ),
       ],
     );
   }
 
   Marker _marker(LatLng point, IconData icon, Color color) => Marker(
         point: point,
-        width: 44,
-        height: 44,
-        child: Icon(icon, color: color, size: 36),
+        width: 46,
+        height: 46,
+        child: Icon(icon, color: color, size: 38),
       );
 
   // ── Status panel ─────────────────────────────────────────────────────────
@@ -134,13 +171,13 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       TripStatus.inProgress => _inProgressPanel(context, state),
       TripStatus.completed => _completedPanel(context, state),
       TripStatus.cancelled => _cancelledPanel(context, state),
-      TripStatus.unknown => _unknownPanel(context, state),
+      TripStatus.unknown => _requestedPanel(context, state),
     };
 
     return Container(
       width: double.infinity,
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.55,
+        maxHeight: MediaQuery.of(context).size.height * 0.5,
       ),
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.all(20),
@@ -158,21 +195,59 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
     );
   }
 
-  Widget _requestedPanel(BuildContext context, TripTrackingState state) {
-    if (state.searchTimedOut) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Icon(Icons.search_off, size: 40, color: AppColors.darkRed),
+  // Shared trip summary: pickup, destination, fare.
+  Widget _tripSummary(BuildContext context, TripTrackingState state) {
+    final t = state.trip;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _addrRow(Icons.my_location, AppColors.primary,
+            t?.origin?.address ?? 'Pickup'),
+        const SizedBox(height: 8),
+        _addrRow(Icons.location_on, AppColors.darkRed,
+            t?.destination?.address ?? 'Destination'),
+        if (t?.fare != null) ...[
           const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Fare', style: Theme.of(context).textTheme.bodyMedium),
+              Text('EGP ${t!.fare!.toStringAsFixed(2)}',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _addrRow(IconData icon, Color color, String text) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        ],
+      );
+
+  Widget _requestedPanel(BuildContext context, TripTrackingState state) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _tripSummary(context, state),
+        const Divider(height: 24),
+        if (state.searchTimedOut) ...[
+          const Icon(Icons.search_off, size: 36, color: AppColors.darkRed),
+          const SizedBox(height: 8),
           Text('No drivers found nearby',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 6),
-          const Text('You can keep waiting or cancel and try again.',
-              textAlign: TextAlign.center),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -194,33 +269,28 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               ),
             ],
           ),
+        ] else ...[
+          Row(
+            children: [
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text('Looking for a driver…',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            onPressed:
+                state.actionInFlight ? null : () => _confirmCancel(context),
+            child: const Text('Cancel request'),
+          ),
         ],
-      );
-    }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text('Looking for a driver…',
-                  style: Theme.of(context).textTheme.titleMedium),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton(
-          onPressed:
-              state.actionInFlight ? null : () => _confirmCancel(context),
-          child: const Text('Cancel request'),
-        ),
       ],
     );
   }
@@ -228,12 +298,33 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
   Widget _acceptedPanel(BuildContext context, TripTrackingState state) {
     final driver = state.driver;
     final pin = state.trip?.pin;
+    final eta = state.etaMinutes;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Driver on the way',
-            style: Theme.of(context).textTheme.titleLarge),
+        Row(
+          children: [
+            Expanded(
+              child: Text('Driver on the way',
+                  style: Theme.of(context).textTheme.titleLarge),
+            ),
+            if (eta != null)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                // ETA is an estimate (driver→pickup distance), not backend ETA.
+                child: Text('~$eta min',
+                    style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold)),
+              ),
+          ],
+        ),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -249,17 +340,18 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                 children: [
                   Text(driver?.name ?? 'Your driver',
                       style: Theme.of(context).textTheme.titleMedium),
-                  if (driver?.vehicleInfo != null)
-                    Text(driver!.vehicleInfo!.displayName,
+                  if (driver != null && driver.vehicleLabel.isNotEmpty)
+                    Text(driver.vehicleLabel,
                         style: Theme.of(context).textTheme.bodySmall),
-                  if (driver?.vehicleInfo?.plate != null)
-                    Text('Plate: ${driver!.vehicleInfo!.plate}',
+                  if (driver?.plate != null && driver!.plate!.isNotEmpty)
+                    Text('Plate: ${driver.plate}',
                         style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
             ),
             if (driver?.rating != null)
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(Icons.star, color: Colors.amber, size: 18),
                   Text(driver!.rating!.toStringAsFixed(1)),
@@ -268,7 +360,6 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           ],
         ),
         const SizedBox(height: 16),
-        // PIN shown prominently — the driver needs it to start the trip.
         if (pin != null && pin.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 14),
@@ -317,11 +408,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
             ),
           ],
         ),
-        if (state.trip?.destination?.address != null) ...[
-          const SizedBox(height: 8),
-          Text(state.trip!.destination!.address!,
-              style: Theme.of(context).textTheme.bodySmall),
-        ],
+        const SizedBox(height: 12),
+        _addrRow(Icons.location_on, AppColors.darkRed,
+            state.trip?.destination?.address ?? 'Destination'),
       ],
     );
   }
@@ -350,8 +439,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Trip completed',
-            style: Theme.of(context).textTheme.titleLarge),
+        Text('Trip completed', style: Theme.of(context).textTheme.titleLarge),
         if (fare != null) ...[
           const SizedBox(height: 8),
           Text('Fare: EGP ${fare.toStringAsFixed(2)}',
@@ -418,23 +506,6 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         ],
         const SizedBox(height: 16),
         ElevatedButton(
-          onPressed: () => context.go('/home'),
-          child: const Text('Back to home'),
-        ),
-      ],
-    );
-  }
-
-  Widget _unknownPanel(BuildContext context, TripTrackingState state) {
-    // BACKEND TODO: status value not recognised — confirm server statuses.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.help_outline, size: 36),
-        const SizedBox(height: 8),
-        Text('Trip status: ${state.trip?.rawStatus ?? 'unknown'}'),
-        const SizedBox(height: 12),
-        OutlinedButton(
           onPressed: () => context.go('/home'),
           child: const Text('Back to home'),
         ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../driver/data/driver_repo.dart';
@@ -65,11 +66,14 @@ class TripTrackingCubit extends Cubit<TripTrackingState> {
         clearError: true,
       ));
 
-      // Load driver profile once assigned.
-      if (trip.driverId != null &&
+      // Refresh driver info + live location each poll while assigned.
+      // BACKEND TODO: switch to /ws socket for true live location push.
+      final assigned = trip.driverId != null &&
           trip.driverId!.isNotEmpty &&
-          state.driver == null) {
-        _loadDriver(trip.driverId!);
+          trip.status != TripStatus.completed &&
+          trip.status != TripStatus.cancelled;
+      if (assigned) {
+        _refreshDriver(trip.driverId!, trip.origin);
       }
 
       // Stop polling on terminal states.
@@ -86,12 +90,27 @@ class TripTrackingCubit extends Cubit<TripTrackingState> {
     }
   }
 
-  Future<void> _loadDriver(String driverId) async {
+  static const Distance _distance = Distance();
+
+  Future<void> _refreshDriver(String driverId, GeoPoint? pickup) async {
     try {
-      final driver = await _driverRepo.driverById(driverId);
-      if (!isClosed) emit(state.copyWith(driver: driver));
+      final driver = await _driverRepo.driverPublicInfo(driverId);
+      if (isClosed) return;
+
+      // Rough ETA estimate (no backend ETA): driver→pickup distance / ~30km/h.
+      int? eta;
+      if (driver.location != null && pickup != null) {
+        final meters = _distance(driver.location!, pickup.latLng);
+        eta = (meters / 1000 / 30 * 60).ceil().clamp(1, 120);
+      }
+
+      emit(state.copyWith(
+        driver: driver,
+        driverLocation: driver.location,
+        etaMinutes: eta,
+      ));
     } on ApiError {
-      // Non-fatal — the trip card still shows what we have.
+      // Non-fatal — keep the last driver snapshot.
     }
   }
 

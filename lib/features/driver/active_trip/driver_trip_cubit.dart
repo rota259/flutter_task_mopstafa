@@ -112,45 +112,41 @@ class DriverTripCubit extends Cubit<DriverTripState> {
 
   void markArrived() => emit(state.copyWith(arrived: true));
 
-  /// Start trip without manual PIN entry — uses the trip's own PIN from the
-  /// server. PIN verification is disabled during testing.
-  Future<void> startTripNoPIN() async {
-    if (state.actionInFlight) return;
-    emit(state.copyWith(actionInFlight: true, clearPinError: true));
-    try {
-      final trip = await _tripRepo.getTrip(tripId);
-      if (trip.status == TripStatus.cancelled) {
-        emit(state.copyWith(trip: trip, actionInFlight: false));
-        return;
-      }
-      final pin = trip.pin ?? '';
-      final updated = await _driverRepo.startTrip(tripId, pin: pin);
-      if (!isClosed) emit(state.copyWith(trip: updated, actionInFlight: false));
-    } on ApiError catch (e) {
-      if (!isClosed) {
-        emit(state.copyWith(actionInFlight: false, error: e.message));
-      }
-    }
-  }
-
+  /// Verify the rider's PIN and start the trip. The backend returns 200 even
+  /// for a wrong PIN (with attemptsLeft) and auto-cancels after 3 failures.
   Future<void> startTrip(String pin) async {
     if (state.actionInFlight) return;
     emit(state.copyWith(actionInFlight: true, clearPinError: true));
     try {
-      final trip = await _tripRepo.getTrip(tripId); // ensure not cancelled
-      if (trip.status == TripStatus.cancelled) {
-        emit(state.copyWith(trip: trip, actionInFlight: false));
-        return;
-      }
-      final updated = await _driverRepo.startTrip(tripId, pin: pin);
-      if (!isClosed) emit(state.copyWith(trip: updated, actionInFlight: false));
-    } on ApiError catch (e) {
-      if (!isClosed) {
-        // Wrong PIN comes back as a 4xx — keep field, show inline error.
+      final result = await _driverRepo.startTrip(tripId, pin: pin);
+      if (isClosed) return;
+
+      if (result.pinValid && result.trip != null) {
+        // Started → in_progress.
+        emit(state.copyWith(trip: result.trip, actionInFlight: false));
+      } else if (result.cancelled) {
+        // 3rd wrong attempt → backend cancelled the trip.
+        pause();
+        emit(state.copyWith(
+          trip: result.trip, // cancelled snapshot (status: cancelled)
+          actionInFlight: false,
+          pinError: result.message ?? 'Trip cancelled — PIN failed',
+          attemptsLeft: 0,
+        ));
+      } else {
+        // Wrong PIN, attempts remaining.
         emit(state.copyWith(
           actionInFlight: false,
-          pinError: e.isConflict ? 'Incorrect PIN. Please try again.' : e.message,
+          attemptsLeft: result.attemptsLeft,
+          pinError: result.message ??
+              (result.attemptsLeft != null
+                  ? 'Incorrect PIN. ${result.attemptsLeft} attempt(s) left.'
+                  : 'Incorrect PIN. Please try again.'),
         ));
+      }
+    } on ApiError catch (e) {
+      if (!isClosed) {
+        emit(state.copyWith(actionInFlight: false, pinError: e.message));
       }
     }
   }
@@ -162,6 +158,20 @@ class DriverTripCubit extends Cubit<DriverTripState> {
       final updated = await _driverRepo.completeTrip(tripId);
       pause();
       if (!isClosed) emit(state.copyWith(trip: updated, actionInFlight: false));
+    } on ApiError catch (e) {
+      if (!isClosed) {
+        emit(state.copyWith(actionInFlight: false, error: e.message));
+      }
+    }
+  }
+
+  /// Driver rates the rider after completion → POST /api/trips/:id/rate.
+  Future<void> rate({required int rating, String? comment}) async {
+    if (state.actionInFlight) return;
+    emit(state.copyWith(actionInFlight: true, clearError: true));
+    try {
+      await _tripRepo.rateTrip(tripId, rating: rating, comment: comment);
+      if (!isClosed) emit(state.copyWith(actionInFlight: false, rated: true));
     } on ApiError catch (e) {
       if (!isClosed) {
         emit(state.copyWith(actionInFlight: false, error: e.message));
