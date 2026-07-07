@@ -13,6 +13,7 @@ import '../data/models/driver_model.dart';
 import '../data/models/verification_model.dart';
 import '../cubit/driver_profile_cubit.dart';
 import '../cubit/driver_profile_state.dart';
+import 'widgets/driver_tier_badge.dart';
 import 'widgets/goal_progress_card.dart';
 import 'widgets/lifetime_highlights.dart';
 import 'widgets/profile_header.dart';
@@ -122,6 +123,8 @@ class _DriverProfileViewState extends State<DriverProfileView> {
                           _VehicleCard(profile: profile),
                           SizedBox(height: context.heightPct(16)),
                           GoalProgressCard(profile: profile),
+                          SizedBox(height: context.heightPct(16)),
+                          TierProgressCard(profile: profile),
                           SizedBox(height: context.heightPct(24)),
                           LifetimeHighlights(profile: profile),
                           SizedBox(height: context.heightPct(24)),

@@ -4,6 +4,7 @@ import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/responsive.dart';
 import '../../data/models/driver_model.dart';
+import 'driver_tier_badge.dart';
 import 'rating_stars.dart';
 
 class ProfileHeader extends StatelessWidget {
@@ -75,6 +76,7 @@ class ProfileHeader extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        DriverTierBadge(tier: profile.tierStatus.tier),
                         _StatusBadge(label: profile.verificationStatusLabel),
                         if (profile.formattedJoinDate.isNotEmpty)
                           Text(

@@ -1,6 +1,55 @@
 import '../../../../../core/network/repository_base.dart';
 import 'verification_model.dart';
 
+/// Uber-Pro-style tier snapshot: current tier, points earned this calendar
+/// month, and whether the ongoing rating/cancellation-rate requirements
+/// needed to keep Gold+ are currently met. Backend: GET /api/driver/profile
+/// and /api/driver/stats (`tierStatus`).
+class DriverTierStatus {
+  final String tier;
+  final int points;
+  final String? nextTier;
+  final int pointsToNext;
+  final bool ratingOk;
+  final bool cancellationOk;
+  final bool requirementsMet;
+
+  const DriverTierStatus({
+    required this.tier,
+    required this.points,
+    this.nextTier,
+    required this.pointsToNext,
+    required this.ratingOk,
+    required this.cancellationOk,
+    required this.requirementsMet,
+  });
+
+  static const fallback = DriverTierStatus(
+    tier: 'blue',
+    points: 0,
+    nextTier: 'gold',
+    pointsToNext: 50,
+    ratingOk: true,
+    cancellationOk: true,
+    requirementsMet: true,
+  );
+
+  factory DriverTierStatus.fromJson(
+    Map<String, dynamic> json, {
+    required String fallbackTier,
+  }) {
+    return DriverTierStatus(
+      tier: json.str(['tier']) ?? fallbackTier,
+      points: json.integer(['points']) ?? 0,
+      nextTier: json.str(['nextTier']),
+      pointsToNext: json.integer(['pointsToNext']) ?? 0,
+      ratingOk: json.boolean(['ratingOk']) ?? true,
+      cancellationOk: json.boolean(['cancellationOk']) ?? true,
+      requirementsMet: json.boolean(['requirementsMet']) ?? true,
+    );
+  }
+}
+
 class DriverModel {
   final String id;
   final String name;
@@ -28,6 +77,7 @@ class DriverModel {
   final bool isOnline;
   final String status;
   final VerificationModel verification;
+  final DriverTierStatus tierStatus;
 
   const DriverModel({
     required this.id,
@@ -56,6 +106,7 @@ class DriverModel {
     required this.isOnline,
     required this.status,
     required this.verification,
+    this.tierStatus = DriverTierStatus.fallback,
   });
 
   factory DriverModel.fromJson(Map<String, dynamic> json) {
@@ -90,6 +141,20 @@ class DriverModel {
     final totalReviews = userMap.integer(['totalRatings']) ??
         map.integer(['totalReviews', 'total_reviews', 'reviewCount']) ??
         0;
+
+    final fallbackTier = driverMap.str(['tier']) ?? map.str(['tier']) ?? 'blue';
+    final tierStatusMap = json.mapField(['data.tierStatus', 'tierStatus']);
+    final tierStatus = tierStatusMap != null
+        ? DriverTierStatus.fromJson(tierStatusMap, fallbackTier: fallbackTier)
+        : DriverTierStatus(
+            tier: fallbackTier,
+            points: 0,
+            nextTier: null,
+            pointsToNext: 0,
+            ratingOk: true,
+            cancellationOk: true,
+            requirementsMet: true,
+          );
 
     return DriverModel(
       id: map.str(['id', '_id', 'userId']) ?? '',
@@ -140,6 +205,7 @@ class DriverModel {
         driverMap.mapField(['verification', 'documents', 'compliance']) ??
             map.mapField(['verification', 'documents', 'compliance']),
       ),
+      tierStatus: tierStatus,
     );
   }
 
@@ -280,6 +346,7 @@ class DriverModel {
       isOnline: isOnline ?? this.isOnline,
       status: status,
       verification: verification ?? this.verification,
+      tierStatus: tierStatus,
     );
   }
 }

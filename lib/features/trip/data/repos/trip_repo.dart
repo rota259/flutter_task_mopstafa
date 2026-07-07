@@ -55,13 +55,29 @@ class TripRepo with RepositoryBase {
     });
   }
 
-  /// POST /api/trips/:id/cancel
-  Future<void> cancelTrip(String id, {required String reason}) {
+  /// POST /api/trips/:id/cancel { reason, reasonCode }
+  ///
+  /// [reasonCode] categorizes the cancellation (e.g. "rider_no_show",
+  /// "wrong_pickup"). For "rider_no_show" the backend independently enforces
+  /// the 3-minute-since-arrival wait using its own `arrivedAt` timestamp — a
+  /// premature attempt is rejected with a 400 explaining how long is left.
+  /// Returns the compensation amount (EGP) when the backend paid one out.
+  Future<double?> cancelTrip(
+    String id, {
+    required String reason,
+    String? reasonCode,
+  }) {
     return guard(() async {
-      await _client.dio.post(
+      final res = await _client.dio.post(
         ApiEndpoints.cancelTrip(id),
-        data: {'reason': reason},
+        data: {
+          'reason': reason,
+          'reasonCode': ?reasonCode,
+        },
       );
+      final map = _asMap(res.data);
+      final data = map.mapField(['data']) ?? map;
+      return data.dbl(['compensation']);
     });
   }
 

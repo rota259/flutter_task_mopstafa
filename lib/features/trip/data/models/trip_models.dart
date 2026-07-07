@@ -195,13 +195,22 @@ class TripModel {
   final String? driverId;
   final String? riderId;
   final String? riderName;
+  final String? riderPhone;
+  final String? driverPhone;
   final String? pin;
   final double? fare;
+  final double? basePrice;
+  final double? pickupSurcharge;
   final double? distanceMeters;
   final String? cancelReason;
   final double? riderRating;
   final double? driverRating;
   final List<LatLng> routePoints;
+
+  /// Set once the driver confirms arrival at pickup (POST /:id/arrived).
+  /// Drives the 3-minute no-show wait timer — the backend, not this client
+  /// timestamp, is the source of truth for whether 3 minutes have elapsed.
+  final DateTime? arrivedAt;
 
   const TripModel({
     required this.id,
@@ -212,13 +221,18 @@ class TripModel {
     this.driverId,
     this.riderId,
     this.riderName,
+    this.riderPhone,
+    this.driverPhone,
     this.pin,
     this.fare,
+    this.basePrice,
+    this.pickupSurcharge,
     this.distanceMeters,
     this.cancelReason,
     this.riderRating,
     this.driverRating,
     this.routePoints = const [],
+    this.arrivedAt,
   });
 
   factory TripModel.fromJson(Map<String, dynamic> json) {
@@ -230,28 +244,35 @@ class TripModel {
 
     // driver id can be a plain id or a nested populated object.
     String? driverId = map.str(['driverId', 'driver_id', 'driver']);
+    String? driverPhone = map.str(['driverPhone']);
     final driverObj = map.mapField(['driver']);
     if (driverObj != null) {
       driverId = driverObj.str(['id', '_id', 'userId']) ?? driverId;
+      driverPhone ??= driverObj.str(['phone']);
     }
 
     String? riderId = map.str(['riderId', 'rider_id', 'rider', 'userId']);
+    String? riderPhone = map.str(['riderPhone']);
     final riderObj = map.mapField(['rider', 'user']);
     String? riderName = map.str(['riderName']);
     if (riderObj != null) {
       riderId = riderObj.str(['id', '_id']) ?? riderId;
       riderName ??= riderObj.str(['name', 'fullName']);
+      riderPhone ??= riderObj.str(['phone']);
     }
 
     final geo = RouteEstimate.fromJson(map);
 
-    // fare may be a flat number or an object { total, ... }.
+    // fare may be a flat number or an object { total, basePrice,
+    // pickupSurcharge, ... }.
     double? fare =
         map.dbl(['fare', 'price', 'cost', 'fareEstimate', 'estimatedFare']);
     final fareObj = map.mapField(['fare']);
     if (fareObj != null) {
       fare = fareObj.dbl(['total', 'amount', 'totalFare']) ?? fare;
     }
+    final basePrice = fareObj?.dbl(['basePrice']);
+    final pickupSurcharge = fareObj?.dbl(['pickupSurcharge']);
 
     // routePoints: backend returns [{ lat, lng, _id }, ...].
     var points = geo.points;
@@ -281,14 +302,19 @@ class TripModel {
       driverId: driverId,
       riderId: riderId,
       riderName: riderName,
+      riderPhone: riderPhone,
+      driverPhone: driverPhone,
       // PIN: 4-digit code the driver needs to start the trip.
       pin: map.str(['pin', 'startPin', 'otp', 'code']),
       fare: fare,
+      basePrice: basePrice,
+      pickupSurcharge: pickupSurcharge,
       distanceMeters: map.dbl(['distance', 'distanceMeters']),
       cancelReason: map.str(['cancelReason', 'reason', 'cancellationReason']),
       riderRating: map.dbl(['riderRating', 'ratingByDriver']),
       driverRating: map.dbl(['driverRating', 'ratingByRider']),
       routePoints: points,
+      arrivedAt: DateTime.tryParse(map.str(['arrivedAt']) ?? ''),
     );
   }
 }

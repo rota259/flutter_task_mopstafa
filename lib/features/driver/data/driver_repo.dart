@@ -86,6 +86,16 @@ class DriverRepo with RepositoryBase {
     });
   }
 
+  /// POST /api/trips/:id/arrived — driver confirms arrival at pickup. The
+  /// backend stamps `arrivedAt` (source of truth for the 3-minute no-show
+  /// wait) and notifies the rider.
+  Future<TripModel> markArrived(String id) {
+    return guard(() async {
+      final res = await _client.dio.post(ApiEndpoints.arrivedTrip(id));
+      return TripModel.fromJson(_asMap(res.data));
+    });
+  }
+
   /// POST /api/trips/:id/start { pin }
   ///
   /// The backend returns HTTP 200 even for a wrong PIN, with

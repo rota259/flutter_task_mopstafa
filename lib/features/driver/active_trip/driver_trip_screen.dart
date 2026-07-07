@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -10,6 +12,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/location_service.dart';
 import '../../trip/data/models/trip_models.dart';
+import 'driver_cancel_reason_view.dart';
 import 'driver_trip_cubit.dart';
 import 'driver_trip_state.dart';
 
@@ -72,6 +75,29 @@ class _DriverTripScreenState extends State<DriverTripScreen>
       ..showSnackBar(
         const SnackBar(content: Text('Could not open maps for navigation')),
       );
+  }
+
+  Future<void> _callRider(String? phone) async {
+    if (phone == null || phone.isEmpty) return;
+    final uri = Uri(scheme: 'tel', path: phone);
+    try {
+      await launchUrl(uri);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Could not open the dialer')));
+    }
+  }
+
+  void _openCancelReasons(BuildContext context) {
+    final cubit = context.read<DriverTripCubit>();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: const DriverCancelReasonView(),
+      ),
+    ));
   }
 
   @override
@@ -202,7 +228,24 @@ class _DriverTripScreenState extends State<DriverTripScreen>
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
+          if (state.trip?.riderPhone != null &&
+              state.trip!.riderPhone!.isNotEmpty)
+            IconButton(
+              onPressed: () => _callRider(state.trip!.riderPhone),
+              icon: Icon(Icons.phone, color: AppColors.primary),
+              tooltip: 'Call ${state.trip!.riderPhone}',
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+              ),
+            ),
         ],
+      );
+
+  Widget _cancelButton(BuildContext context) => TextButton.icon(
+        onPressed: () => _openCancelReasons(context),
+        icon: Icon(Icons.close, size: 18, color: AppColors.error),
+        label: Text('Cancel trip',
+            style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
       );
 
   Widget _headingPanel(BuildContext context, DriverTripState state) {
@@ -223,6 +266,10 @@ class _DriverTripScreenState extends State<DriverTripScreen>
               Expanded(child: Text(state.trip!.origin!.address!)),
             ],
           ),
+        if (state.trip?.fare != null) ...[
+          const SizedBox(height: 12),
+          _FareBreakdown(trip: state.trip!),
+        ],
         const SizedBox(height: 16),
         // Navigate to pickup via Google Maps
         if (state.trip?.origin != null)
@@ -241,14 +288,44 @@ class _DriverTripScreenState extends State<DriverTripScreen>
                 _navigateTo(state.trip!.origin!.lat, state.trip!.origin!.lng),
           ),
         const SizedBox(height: 12),
-        if (!state.arrived)
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => context.read<DriverTripCubit>().markArrived(),
-            child: const Text('Arrived at pickup'),
-          )
-        else
+        if (!state.arrived) ...[
+          if (state.isNearPickup)
+            ElevatedButton(
+              style:
+                  ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: state.actionInFlight
+                  ? null
+                  : () => context.read<DriverTripCubit>().markArrived(),
+              child: state.actionInFlight
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
+                  : const Text('Arrived at pickup'),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.grey100,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Get within ${kArrivalGeofenceMeters.toStringAsFixed(0)}m of '
+                'the pickup point to confirm arrival',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+            ),
+        ] else ...[
+          _WaitTimer(state: state),
+          const SizedBox(height: 12),
           _pinEntry(context, state),
+        ],
+        const SizedBox(height: 8),
+        Center(child: _cancelButton(context)),
       ],
     );
   }
@@ -380,6 +457,8 @@ class _DriverTripScreenState extends State<DriverTripScreen>
             child: Text('You earned EGP ${fare.toStringAsFixed(2)}',
                 style: Theme.of(context).textTheme.titleMedium),
           ),
+          const SizedBox(height: 10),
+          _FareBreakdown(trip: state.trip!),
         ],
         const SizedBox(height: 16),
         const Text('Rate your rider'),
@@ -445,12 +524,156 @@ class _DriverTripScreenState extends State<DriverTripScreen>
           Text('Reason: ${state.trip!.cancelReason}',
               textAlign: TextAlign.center),
         ],
+        if (state.compensationPaid != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            'You earned EGP ${state.compensationPaid!.toStringAsFixed(0)} '
+            'no-show compensation',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold),
+          ),
+        ],
         const SizedBox(height: 16),
         ElevatedButton(
           onPressed: () => context.go('/driver/home'),
           child: const Text('Back to dispatch'),
         ),
       ],
+    );
+  }
+}
+
+/// Fare breakdown (base price + pickup-distance surcharge = total), shown to
+/// the driver so a pickup-surcharge line isn't a mystery. The surcharge is
+/// only known once a driver — and their location — has been attached to the
+/// trip, so it may be absent/zero before acceptance.
+class _FareBreakdown extends StatelessWidget {
+  final TripModel trip;
+
+  const _FareBreakdown({required this.trip});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = trip.fare;
+    if (total == null) return const SizedBox.shrink();
+    final basePrice = trip.basePrice ?? total;
+    final pickupSurcharge = trip.pickupSurcharge ?? 0;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.grey100,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _fareRow('Base price', basePrice),
+          if (pickupSurcharge > 0) ...[
+            const SizedBox(height: 4),
+            _fareRow('Pickup surcharge', pickupSurcharge),
+          ],
+          const Divider(height: 16),
+          _fareRow('Total', total, bold: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _fareRow(String label, double value, {bool bold = false}) {
+    final style = TextStyle(
+      fontSize: bold ? 14 : 12,
+      fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+      color: bold ? AppColors.textPrimary : AppColors.textSecondary,
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: style),
+        Text('EGP ${value.toStringAsFixed(2)}', style: style),
+      ],
+    );
+  }
+}
+
+/// Self-ticking "time since arrival" display. Owns its own 1s timer so only
+/// this widget rebuilds. Turns red and swaps messaging once the driver has
+/// waited long enough to cancel a no-show for free — mirrors, but does not
+/// replace, the backend's own 3-minute enforcement.
+class _WaitTimer extends StatefulWidget {
+  final DriverTripState state;
+
+  const _WaitTimer({required this.state});
+
+  @override
+  State<_WaitTimer> createState() => _WaitTimerState();
+}
+
+class _WaitTimerState extends State<_WaitTimer> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  String _format(Duration d) {
+    final m = d.inMinutes.toString().padLeft(2, '0');
+    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final elapsed = widget.state.waitElapsed ?? Duration.zero;
+    final freeToCancel = widget.state.canCancelNoShowFree;
+    final color = freeToCancel ? AppColors.error : AppColors.textPrimary;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: freeToCancel
+            ? AppColors.error.withValues(alpha: 0.08)
+            : AppColors.grey100,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          Text('Waiting for rider',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          const SizedBox(height: 4),
+          Text(
+            _format(elapsed),
+            style: TextStyle(
+                fontSize: 28, fontWeight: FontWeight.w900, color: color),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            freeToCancel
+                ? "You can now cancel for free — you'll earn "
+                    '${kNoShowCompensationEgp.toStringAsFixed(0)} EGP compensation.'
+                : "If the rider doesn't show, you can cancel free of charge "
+                    'after 3 minutes.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              color: freeToCancel ? AppColors.error : AppColors.textSecondary,
+              fontWeight: freeToCancel ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

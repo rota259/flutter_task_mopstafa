@@ -65,7 +65,15 @@ class DriverTripCubit extends Cubit<DriverTripState> {
     try {
       final trip = await _tripRepo.getTrip(tripId);
       if (isClosed) return;
-      emit(state.copyWith(trip: trip, loading: false, clearError: true));
+      emit(state.copyWith(
+        trip: trip,
+        loading: false,
+        clearError: true,
+        // Derive from backend truth too (not just the local button tap) so
+        // restoring the screen (app restart, cubit recreated mid-trip) shows
+        // the PIN/wait-timer panel without the driver re-tapping Arrived.
+        arrived: state.arrived || trip.rawStatus == 'arrived',
+      ));
       if (trip.status == TripStatus.completed ||
           trip.status == TripStatus.cancelled) {
         pause();
@@ -110,7 +118,49 @@ class DriverTripCubit extends Cubit<DriverTripState> {
     }
   }
 
-  void markArrived() => emit(state.copyWith(arrived: true));
+  /// POST /api/trips/:id/arrived — the backend stamps `arrivedAt` (source of
+  /// truth for the no-show wait timer) and notifies the rider.
+  Future<void> markArrived() async {
+    if (state.actionInFlight) return;
+    emit(state.copyWith(actionInFlight: true, clearError: true));
+    try {
+      final trip = await _driverRepo.markArrived(tripId);
+      if (isClosed) return;
+      emit(state.copyWith(trip: trip, arrived: true, actionInFlight: false));
+    } on ApiError catch (e) {
+      if (!isClosed) {
+        emit(state.copyWith(actionInFlight: false, error: e.message));
+      }
+    }
+  }
+
+  /// POST /api/trips/:id/cancel { reason, reasonCode }. For "rider_no_show"
+  /// the backend independently re-verifies the 3-minute wait and pays out
+  /// compensation — a rejection (too early) surfaces via [cancelError] rather
+  /// than the generic [error] so the reasons screen can show it inline.
+  Future<void> cancel({required String reasonCode, required String reasonText}) async {
+    if (state.actionInFlight) return;
+    emit(state.copyWith(actionInFlight: true, clearCancelError: true));
+    try {
+      final compensation = await _tripRepo.cancelTrip(
+        tripId,
+        reason: reasonText,
+        reasonCode: reasonCode,
+      );
+      pause();
+      if (!isClosed) {
+        emit(state.copyWith(
+          actionInFlight: false,
+          compensationPaid: compensation,
+        ));
+      }
+      await _poll(); // refresh to the cancelled snapshot
+    } on ApiError catch (e) {
+      if (!isClosed) {
+        emit(state.copyWith(actionInFlight: false, cancelError: e.message));
+      }
+    }
+  }
 
   /// Verify the rider's PIN and start the trip. The backend returns 200 even
   /// for a wrong PIN (with attemptsLeft) and auto-cancels after 3 failures.

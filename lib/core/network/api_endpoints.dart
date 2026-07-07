@@ -3,7 +3,7 @@ class ApiEndpoints {
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'http://192.168.1.10:3000',
+    defaultValue: 'http://192.168.1.20:3000',
   );
 
   // ── Auth ────────────────────────────────────────────────────────────────
@@ -23,6 +23,7 @@ class ApiEndpoints {
   static const String availableTrips = '/api/trips/available';
   static String trip(String id) => '/api/trips/$id';
   static String acceptTrip(String id) => '/api/trips/$id/accept';
+  static String arrivedTrip(String id) => '/api/trips/$id/arrived';
   static String startTrip(String id) => '/api/trips/$id/start';
   // Backend route is /:id/end (not /complete).
   static String completeTrip(String id) => '/api/trips/$id/end';
