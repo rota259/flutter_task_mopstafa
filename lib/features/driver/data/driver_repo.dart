@@ -146,10 +146,11 @@ class DriverRepo with RepositoryBase {
   }
 
   /// PATCH /api/driver/balance/recharge { amount, method } — driver tops up
-  /// their own platform balance via the (mock, for now) payment gateway.
-  /// Auto-unblocks server-side the moment the new balance clears the
-  /// threshold.
-  Future<DriverBalanceModel> rechargeBalance({
+  /// their own platform balance through Paymob (or the mock gateway in dev).
+  /// `method: 'wallet'` normally comes back `status: 'pending'` with a
+  /// [RechargeInitiateResult.paymentUrl] to open in a webview; only the mock
+  /// gateway ever returns `status: 'completed'` synchronously.
+  Future<RechargeInitiateResult> rechargeBalance({
     required double amount,
     required String method,
   }) {
@@ -158,7 +159,20 @@ class DriverRepo with RepositoryBase {
         ApiEndpoints.driverBalanceRecharge,
         data: {'amount': amount, 'method': method},
       );
-      return DriverBalanceModel.fromJson(_asMap(res.data));
+      return RechargeInitiateResult.fromJson(_asMap(res.data));
+    });
+  }
+
+  /// GET /api/driver/balance/recharge/:id/status — poll after the payment
+  /// webview closes. The backend may also settle the transaction here as a
+  /// dev-mode fallback (Paymob inquiry) when the real webhook can't reach a
+  /// localhost backend.
+  Future<RechargeStatusResult> getRechargeStatus(String transactionId) {
+    return guard(() async {
+      final res = await _client.dio.get(
+        ApiEndpoints.driverBalanceRechargeStatus(transactionId),
+      );
+      return RechargeStatusResult.fromJson(_asMap(res.data));
     });
   }
 

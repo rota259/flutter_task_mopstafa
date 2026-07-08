@@ -48,6 +48,8 @@ class ApiEndpoints {
   static const String driverEarnings = '/api/driver/earnings';
   static const String driverBalance = '/api/driver/balance';
   static const String driverBalanceRecharge = '/api/driver/balance/recharge';
+  static String driverBalanceRechargeStatus(String transactionId) =>
+      '/api/driver/balance/recharge/$transactionId/status';
   static const String driverBonus = '/api/driver/bonus';
   static const String driverTrips = '/api/driver/trips';
 

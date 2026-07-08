@@ -6,7 +6,9 @@ import '../../../../core/network/api_error.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../injection_container.dart';
+import '../../data/driver_models.dart';
 import '../../data/driver_repo.dart';
+import 'paymob_webview_screen.dart';
 
 class DriverPaymentView extends StatefulWidget {
   const DriverPaymentView({super.key});
@@ -36,7 +38,7 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
   bool _isBlocked = false;
 
   bool _recharging = false;
-  String? _rechargeMethod; // which method THIS recharge will use
+  bool _confirmingPayment = false;
 
   @override
   void initState() {
@@ -94,8 +96,6 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
             : null;
         _platformBalance = bal.platformBalance;
         _isBlocked = bal.isBlocked;
-        _rechargeMethod = _preferred ??
-            (_hasWallet ? 'wallet' : (_hasBank ? 'bank' : null));
         _loading = false;
       });
     } on ApiError {
@@ -165,32 +165,94 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
 
   Future<void> _recharge(double amount) async {
     if (_recharging || amount <= 0) return;
-    final method = _rechargeMethod;
-    if (method == null) {
-      _snack('Save a wallet or bank method first');
+    if (!_hasWallet) {
+      _snack('Save a wallet number first');
       return;
     }
     setState(() => _recharging = true);
     try {
       final result = await sl<DriverRepo>().rechargeBalance(
         amount: amount,
-        method: method,
+        method: 'wallet',
       );
       if (!mounted) return;
-      setState(() {
-        _platformBalance = result.platformBalance;
-        _isBlocked = result.isBlocked;
-      });
-      _rechargeAmountCtrl.clear();
-      _snack(
-        'Recharged $_currency ${amount.toStringAsFixed(0)} — new balance '
-        '$_currency ${result.platformBalance.toStringAsFixed(2)}',
-        success: true,
+
+      // Mock gateway only — real Paymob charges always come back "pending".
+      if (result.isCompleted) {
+        setState(() {
+          _platformBalance = result.platformBalance ?? _platformBalance;
+          _isBlocked = result.isBlocked ?? _isBlocked;
+        });
+        _rechargeAmountCtrl.clear();
+        _snack(
+          'Recharged $_currency ${amount.toStringAsFixed(0)} — new balance '
+          '$_currency ${_platformBalance.toStringAsFixed(2)}',
+          success: true,
+        );
+        return;
+      }
+
+      final paymentUrl = result.paymentUrl;
+      if (paymentUrl == null || paymentUrl.isEmpty) {
+        _snack('Payment could not be started. Please try again.');
+        return;
+      }
+
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PaymobWebviewScreen(paymentUrl: paymentUrl),
+        ),
       );
+      if (!mounted) return;
+      await _confirmRecharge(result.transactionId, amount);
     } on ApiError catch (e) {
       _snack(e.message);
     } finally {
       if (mounted) setState(() => _recharging = false);
+    }
+  }
+
+  /// Polls the backend after the payment webview closes. The backend itself
+  /// falls back to asking Paymob directly (transaction inquiry) while
+  /// running locally, since Paymob's webhook can't reach a localhost server
+  /// — see getRechargeStatus on the backend for details.
+  Future<void> _confirmRecharge(String transactionId, double amount) async {
+    setState(() => _confirmingPayment = true);
+    try {
+      RechargeStatusResult? last;
+      for (var attempt = 0; attempt < 10; attempt++) {
+        last = await sl<DriverRepo>().getRechargeStatus(transactionId);
+        if (!mounted) return;
+        if (!last.isPending) break;
+        await Future.delayed(const Duration(seconds: 2));
+      }
+      if (!mounted || last == null) return;
+
+      final result = last;
+      setState(() {
+        _platformBalance = result.platformBalance;
+        _isBlocked = result.isBlocked;
+      });
+
+      if (last.isCompleted) {
+        _rechargeAmountCtrl.clear();
+        _snack(
+          'Recharged $_currency ${amount.toStringAsFixed(0)} — new balance '
+          '$_currency ${last.platformBalance.toStringAsFixed(2)}',
+          success: true,
+        );
+      } else if (last.isFailed) {
+        _snack('Payment was not completed.');
+      } else {
+        _snack(
+          "Still confirming your payment — your balance updates "
+          "automatically once it clears.",
+        );
+      }
+    } on ApiError catch (e) {
+      _snack(e.message);
+    } finally {
+      if (mounted) setState(() => _confirmingPayment = false);
     }
   }
 
@@ -551,7 +613,7 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
   static const List<double> _quickAmounts = [100, 200, 500];
 
   Widget _rechargeSection(BuildContext context) {
-    final canRecharge = _hasWallet || _hasBank;
+    final canRecharge = _hasWallet;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(context.widthPct(20)),
@@ -572,7 +634,7 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
           SizedBox(height: context.heightPct(12)),
           if (!canRecharge)
             Text(
-              'Save a wallet or bank method below first.',
+              'Save a wallet number below first.',
               style: TextStyle(
                   fontSize: 12,
                   color: AppColors.textSecondary,
@@ -614,29 +676,28 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                 ),
               ),
             ),
-            if (_hasWallet && _hasBank) ...[
-              SizedBox(height: context.heightPct(12)),
-              _label('PAY WITH'),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MethodOption(
-                      label: 'Wallet',
-                      selected: _rechargeMethod == 'wallet',
-                      onTap: () => setState(() => _rechargeMethod = 'wallet'),
-                    ),
+            SizedBox(height: context.heightPct(12)),
+            _label('PAY WITH'),
+            Row(
+              children: [
+                Expanded(
+                  child: _MethodOption(
+                    label: 'Mobile Wallet',
+                    selected: true,
+                    onTap: () {},
                   ),
-                  SizedBox(width: context.widthPct(8)),
-                  Expanded(
-                    child: _MethodOption(
-                      label: 'Bank',
-                      selected: _rechargeMethod == 'bank',
-                      onTap: () => setState(() => _rechargeMethod = 'bank'),
-                    ),
+                ),
+                SizedBox(width: context.widthPct(8)),
+                Expanded(
+                  child: _MethodOption(
+                    label: 'Card (Coming soon)',
+                    selected: false,
+                    disabled: true,
+                    onTap: () {},
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
             SizedBox(height: context.heightPct(16)),
             SizedBox(
               width: double.infinity,
@@ -648,7 +709,7 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                onPressed: _recharging
+                onPressed: (_recharging || _confirmingPayment)
                     ? null
                     : () {
                         final amount =
@@ -659,7 +720,7 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                         }
                         _recharge(amount);
                       },
-                child: _recharging
+                child: (_recharging || _confirmingPayment)
                     ? const SizedBox(
                         width: 20,
                         height: 20,
@@ -799,26 +860,32 @@ class _MethodOption extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool disabled;
 
   const _MethodOption({
     required this.label,
     required this.selected,
     required this.onTap,
+    this.disabled = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap,
+      onTap: disabled ? null : onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? Colors.pink.shade50 : AppColors.grey50,
+          color: disabled
+              ? AppColors.grey100
+              : (selected ? Colors.pink.shade50 : AppColors.grey50),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected ? const Color(0xFFE91E63) : AppColors.grey200,
+            color: disabled
+                ? AppColors.grey200
+                : (selected ? const Color(0xFFE91E63) : AppColors.grey200),
           ),
         ),
         child: Text(
@@ -826,7 +893,9 @@ class _MethodOption extends StatelessWidget {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 12,
-            color: selected ? const Color(0xFFE91E63) : AppColors.textPrimary,
+            color: disabled
+                ? AppColors.textSecondary
+                : (selected ? const Color(0xFFE91E63) : AppColors.textPrimary),
           ),
         ),
       ),

@@ -78,6 +78,74 @@ class DriverBalanceModel {
   }
 }
 
+/// Result of PATCH /api/driver/balance/recharge — either the recharge
+/// finished immediately (mock gateway: `status == 'completed'`, balance
+/// fields populated) or it's awaiting payment (real gateway: `status ==
+/// 'pending'`, [paymentUrl] is where the app opens the payment webview).
+class RechargeInitiateResult {
+  final String transactionId;
+  final String status;
+  final String? paymentUrl;
+  final double? platformBalance;
+  final bool? isBlocked;
+
+  RechargeInitiateResult({
+    required this.transactionId,
+    required this.status,
+    this.paymentUrl,
+    this.platformBalance,
+    this.isBlocked,
+  });
+
+  bool get isCompleted => status == 'completed';
+  bool get isPending => status == 'pending';
+
+  factory RechargeInitiateResult.fromJson(Map<String, dynamic> rawJson) {
+    final map = rawJson.containsKey('data')
+        ? Map<String, dynamic>.from(rawJson['data'] as Map? ?? {})
+        : rawJson;
+    return RechargeInitiateResult(
+      transactionId: map.str(['transactionId']) ?? '',
+      status: map.str(['status']) ?? 'pending',
+      paymentUrl: map.str(['paymentUrl']),
+      platformBalance: map.dbl(['platformBalance']),
+      isBlocked: map.boolean(['isBlocked']),
+    );
+  }
+}
+
+/// Result of GET /api/driver/balance/recharge/:id/status — polled by the app
+/// after the driver finishes the payment webview.
+class RechargeStatusResult {
+  final String status; // 'pending' | 'completed' | 'failed'
+  final double amount;
+  final double platformBalance;
+  final bool isBlocked;
+
+  RechargeStatusResult({
+    required this.status,
+    required this.amount,
+    required this.platformBalance,
+    required this.isBlocked,
+  });
+
+  bool get isCompleted => status == 'completed';
+  bool get isFailed => status == 'failed';
+  bool get isPending => status == 'pending';
+
+  factory RechargeStatusResult.fromJson(Map<String, dynamic> rawJson) {
+    final map = rawJson.containsKey('data')
+        ? Map<String, dynamic>.from(rawJson['data'] as Map? ?? {})
+        : rawJson;
+    return RechargeStatusResult(
+      status: map.str(['status']) ?? 'pending',
+      amount: map.dbl(['amount']) ?? 0,
+      platformBalance: map.dbl(['platformBalance']) ?? 0,
+      isBlocked: map.boolean(['isBlocked']) ?? false,
+    );
+  }
+}
+
 class DriverBonusModel {
   final int target;
   final int completed;
