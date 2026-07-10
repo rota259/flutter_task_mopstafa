@@ -13,13 +13,13 @@ class AuthRepo with RepositoryBase {
   AuthRepo(this._client, this._session);
 
   Future<AuthSession> login({
-    required String phone,
+    required String email,
     required String password,
   }) {
     return guard(() async {
       final res = await _client.dio.post(
         ApiEndpoints.login,
-        data: {'phone': phone, 'password': password},
+        data: {'email': email, 'password': password},
       );
       final session = AuthSession.fromJson(_asMap(res.data));
       await _persist(session);
@@ -44,7 +44,7 @@ class AuthRepo with RepositoryBase {
           'role': 'rider',
         },
       );
-      return _afterRegister(res.data, phone: phone, password: password);
+      return _afterRegister(res.data, email: email, password: password);
     });
   }
 
@@ -69,7 +69,7 @@ class AuthRepo with RepositoryBase {
           'vehicleInfo': vehicleInfo.toJson(),
         },
       );
-      return _afterRegister(res.data, phone: phone, password: password);
+      return _afterRegister(res.data, email: email, password: password);
     });
   }
 
@@ -104,7 +104,7 @@ class AuthRepo with RepositoryBase {
   /// login. Handle both: if no token came back, log in to obtain one.
   Future<AuthSession> _afterRegister(
     dynamic data, {
-    required String phone,
+    required String email,
     required String password,
   }) async {
     final session = AuthSession.fromJson(_asMap(data));
@@ -112,7 +112,7 @@ class AuthRepo with RepositoryBase {
       await _persist(session);
       return session;
     }
-    return login(phone: phone, password: password);
+    return login(email: email, password: password);
   }
 
   Future<void> _persist(AuthSession session) async {

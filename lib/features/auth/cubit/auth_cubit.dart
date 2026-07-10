@@ -32,11 +32,11 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  Future<void> login({required String phone, required String password}) async {
+  Future<void> login({required String email, required String password}) async {
     if (isBusy) return; // guard against double-submit
     emit(const AuthLoading());
     try {
-      final session = await _repo.login(phone: phone, password: password);
+      final session = await _repo.login(email: email, password: password);
       emit(Authenticated(session.user));
     } on ApiError catch (e) {
       emit(AuthFailure(e.message));

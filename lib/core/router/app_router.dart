@@ -25,6 +25,7 @@ import '../../features/payment/views/payment_view.dart';
 import '../../features/profile/views/profile_view.dart';
 import '../../features/profile/views/settings_view.dart';
 import '../../features/role_selection/views/role_selection_view.dart';
+import '../../features/safety/cubit/safety_cubit.dart';
 import '../../features/safety/views/safety_view.dart';
 import '../../features/splash/views/splash_view.dart';
 import '../../features/trip/data/repos/maps_repo.dart';
@@ -94,7 +95,13 @@ class AppRouter {
         path: '/notifications',
         builder: (context, state) => const NotificationsView(),
       ),
-      GoRoute(path: '/safety', builder: (context, state) => const SafetyView()),
+      GoRoute(
+        path: '/safety',
+        builder: (context, state) => BlocProvider<SafetyCubit>(
+          create: (_) => sl<SafetyCubit>()..loadContacts(),
+          child: const SafetyView(),
+        ),
+      ),
 
       // ── Driver ────────────────────────────────────────────────────────────
       GoRoute(

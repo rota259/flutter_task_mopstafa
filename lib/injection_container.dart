@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/network/dio_client.dart';
 import 'core/services/session_manager.dart';
@@ -14,6 +15,8 @@ import 'features/home/domain/repositories/places_repository.dart';
 import 'features/home/domain/usecases/get_user_location_usecase.dart';
 import 'features/home/domain/usecases/search_places_usecase.dart';
 import 'features/home/cubit/home_cubit.dart';
+import 'features/safety/cubit/safety_cubit.dart';
+import 'features/safety/data/repos/emergency_contacts_repo.dart';
 import 'features/trip/data/repos/maps_repo.dart';
 import 'features/trip/data/repos/trip_repo.dart';
 import 'features/trips/data/repos/trips_repo.dart';
@@ -60,8 +63,16 @@ Future<void> init() async {
   sl.registerLazySingleton(() => SearchPlacesUsecase(sl()));
   sl.registerLazySingleton(() => const GetUserLocationUsecase());
 
+  // ── Safety: trusted contacts persisted locally on-device only ─────────────
+  final prefs = await SharedPreferences.getInstance();
+  sl.registerLazySingleton<SharedPreferences>(() => prefs);
+  sl.registerLazySingleton<EmergencyContactsRepo>(
+    () => EmergencyContactsRepo(sl<SharedPreferences>()),
+  );
+
   // ── Cubits ────────────────────────────────────────────────────────────────
   sl.registerFactory(() => HomeCubit());
+  sl.registerFactory(() => SafetyCubit(sl<EmergencyContactsRepo>()));
 
   // Warm the in-memory token cache so the interceptor can attach it.
   await sl<SessionManager>().bootstrap();

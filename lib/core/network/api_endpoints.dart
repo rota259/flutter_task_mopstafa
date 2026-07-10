@@ -3,7 +3,7 @@ class ApiEndpoints {
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'http://192.168.1.20:3000',
+    defaultValue: 'http://192.168.1.2:3000',
   );
 
   // ── Auth ────────────────────────────────────────────────────────────────

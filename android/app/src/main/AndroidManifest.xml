@@ -58,6 +58,20 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="geo"/>
         </intent>
+        <!-- Safety feature: "Call 122" and per-contact call buttons open the
+             dialer via tel: (ACTION_DIAL) — no CALL_PHONE permission needed,
+             the user taps once to confirm the call. -->
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <!-- Safety feature: SOS / "Share with Family" open a prefilled
+             WhatsApp chat (wa.me) with the trusted contact's number. -->
+        <package android:name="com.whatsapp"/>
         <package android:name="com.google.android.apps.maps"/>
     </queries>
 </manifest>

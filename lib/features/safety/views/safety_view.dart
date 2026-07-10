@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
+import '../cubit/safety_cubit.dart';
+import '../cubit/safety_state.dart';
+import '../data/models/emergency_contact_model.dart';
+import 'widgets/emergency_contact_dialog.dart';
+
+const _whatsappGreen = Color(0xFF25D366);
 
 class SafetyView extends StatefulWidget {
   const SafetyView({super.key});
@@ -12,122 +21,281 @@ class SafetyView extends StatefulWidget {
 }
 
 class _SafetyViewState extends State<SafetyView> {
-  bool _holding = false;
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<SafetyCubit, SafetyState>(
+      listener: (context, state) {
+        if (state.notice != null) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(state.notice!),
+                backgroundColor:
+                    state.noticeIsError ? AppColors.error : AppColors.success,
+              ),
+            );
+          context.read<SafetyCubit>().dismissNotice();
+        }
+      },
+      builder: (context, state) {
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            backgroundColor: AppColors.background,
+            elevation: 0,
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back, color: AppColors.primary),
+              onPressed: () => context.pop(),
+            ),
+            title: Text('Safety & Emergency', style: AppTextStyles.h2(context)),
+            centerTitle: true,
+          ),
+          body: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              context.widthPct(16),
+              context.heightPct(8),
+              context.widthPct(16),
+              context.heightPct(40),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SosCard(state: state),
+                SizedBox(height: context.heightPct(14)),
+                _Call122Button(state: state),
+                SizedBox(height: context.heightPct(20)),
+                _HowItWorksCard(),
+                SizedBox(height: context.heightPct(20)),
+                _ShareTripStatusCard(state: state),
+                SizedBox(height: context.heightPct(24)),
+                _ContactsHeader(),
+                SizedBox(height: context.heightPct(12)),
+                if (state.contacts.isEmpty)
+                  _EmptyContactsHint()
+                else
+                  ...state.contacts.map(
+                    (c) => _ContactTile(contact: c, busy: state.isSendingSos),
+                  ),
+                SizedBox(height: context.heightPct(24)),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _BottomCard(
+                        icon: Icons.shield_outlined,
+                        title: 'Safety Center',
+                        subtitle: 'Read our safety guide',
+                        onTap: () {},
+                      ),
+                    ),
+                    SizedBox(width: context.widthPct(12)),
+                    Expanded(
+                      child: _BottomCard(
+                        icon: Icons.mic_outlined,
+                        title: 'Audio Record',
+                        subtitle: 'Securely record ride audio',
+                        onTap: () {},
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
-  final List<_Contact> _contacts = const [
-    _Contact(
-      name: 'Sarah Jenkins',
-      relation: 'Wife',
-      phone: '+1 (555) 012-3456',
-    ),
-    _Contact(
-      name: 'Marcus Volt',
-      relation: 'Brother',
-      phone: '+1 (555) 012-7890',
-    ),
-  ];
+// ── SOS card ──────────────────────────────────────────────────────────────
+
+class _SosCard extends StatelessWidget {
+  final SafetyState state;
+  const _SosCard({required this.state});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.primary),
-          onPressed: () => context.pop(),
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(context.widthPct(24)),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE23030), Color(0xFFFF6B6B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        title: Text('Safety & Emergency', style: AppTextStyles.h2(context)),
-        centerTitle: true,
+        borderRadius: BorderRadius.circular(context.widthPct(16)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          context.widthPct(16),
-          context.heightPct(8),
-          context.widthPct(16),
-          context.heightPct(40),
+      child: Column(
+        children: [
+          _PulsingIcon(size: context.widthPct(64)),
+          SizedBox(height: context.heightPct(12)),
+          Text(
+            'SOS EMERGENCY',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: context.fontPct(22),
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+            ),
+          ),
+          SizedBox(height: context.heightPct(8)),
+          Text(
+            'Hold the button below to instantly send your live\nlocation to every trusted contact on WhatsApp.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: context.fontPct(13),
+              height: 1.4,
+            ),
+          ),
+          SizedBox(height: context.heightPct(20)),
+          _SosHoldButton(
+            busy: state.isSendingSos,
+            onActivated: () => context.read<SafetyCubit>().sendSos(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Slow "breathing" glow behind the SOS icon — purely decorative, signals
+/// "this is live/armed" without being distracting.
+class _PulsingIcon extends StatefulWidget {
+  final double size;
+  const _PulsingIcon({required this.size});
+
+  @override
+  State<_PulsingIcon> createState() => _PulsingIconState();
+}
+
+class _PulsingIconState extends State<_PulsingIcon>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = _controller.value;
+        return Container(
+          width: widget.size + (t * 16),
+          height: widget.size + (t * 16),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.15 - t * 0.08),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: child,
+        );
+      },
+      child: Container(
+        padding: EdgeInsets.all(widget.size * 0.28),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.2),
+          shape: BoxShape.circle,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── SOS Card
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(context.widthPct(24)),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFE23030), Color(0xFFFF6B6B)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+        child: Icon(
+          Icons.emergency_share_rounded,
+          color: Colors.white,
+          size: widget.size * 0.45,
+        ),
+      ),
+    );
+  }
+}
+
+/// Real SOS pattern: hold for ~900ms with a visible fill-up ring so it can't
+/// be triggered by an accidental tap, but still fires fast under panic.
+class _SosHoldButton extends StatefulWidget {
+  final bool busy;
+  final VoidCallback onActivated;
+  const _SosHoldButton({required this.busy, required this.onActivated});
+
+  @override
+  State<_SosHoldButton> createState() => _SosHoldButtonState();
+}
+
+class _SosHoldButtonState extends State<_SosHoldButton>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        widget.onActivated();
+        _controller.reset();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onLongPressStart: widget.busy ? null : (_) => _controller.forward(),
+      onLongPressEnd: (_) {
+        if (_controller.status != AnimationStatus.completed) {
+          _controller.reverse();
+        }
+      },
+      onLongPressCancel: () => _controller.reverse(),
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.widthPct(32),
+                  vertical: context.heightPct(14),
                 ),
-                borderRadius: BorderRadius.circular(context.widthPct(16)),
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(context.widthPct(16)),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.wifi_tethering,
-                      color: Colors.white,
-                      size: context.widthPct(36),
-                    ),
-                  ),
-                  SizedBox(height: context.heightPct(12)),
-                  Text(
-                    'SOS EMERGENCY',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: context.fontPct(22),
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  SizedBox(height: context.heightPct(8)),
-                  Text(
-                    'Immediately notify authorities and your\nemergency contacts.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: context.fontPct(13),
-                      height: 1.4,
-                    ),
-                  ),
-                  SizedBox(height: context.heightPct(20)),
-                  GestureDetector(
-                    onLongPress: () {
-                      setState(() => _holding = true);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text(
-                            '🚨 SOS Activated! Contacting emergency services...',
-                          ),
-                          backgroundColor: AppColors.error,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(context.widthPct(50)),
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: widget.busy
+                    ? SizedBox(
+                        width: context.widthPct(18),
+                        height: context.widthPct(18),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: AppColors.primary,
                         ),
-                      );
-                    },
-                    onLongPressEnd: (_) => setState(() => _holding = false),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.widthPct(32),
-                        vertical: context.heightPct(14),
-                      ),
-                      decoration: BoxDecoration(
-                        color: _holding
-                            ? Colors.white.withValues(alpha: 0.9)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(
-                          context.widthPct(50),
-                        ),
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: Text(
+                      )
+                    : Text(
                         'HOLD TO ACTIVATE SOS',
                         style: TextStyle(
                           color: AppColors.primary,
@@ -136,263 +304,346 @@ class _SafetyViewState extends State<SafetyView> {
                           letterSpacing: 1.1,
                         ),
                       ),
-                    ),
-                  ),
-                ],
               ),
-            ),
-
-            SizedBox(height: context.heightPct(20)),
-
-            // ── Map placeholder
-            ClipRRect(
-              borderRadius: BorderRadius.circular(context.widthPct(12)),
-              child: Container(
-                height: context.heightPct(160),
-                color: const Color(0xFFCDD5BF),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: CustomPaint(painter: _GridPainter()),
-                    ),
-                    Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.map,
-                            color: Colors.white70,
-                            size: context.widthPct(40),
-                          ),
-                          SizedBox(height: context.heightPct(4)),
-                          Text(
-                            'New York',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      top: context.heightPct(40),
-                      left: context.widthPct(60),
-                      child: Icon(
-                        Icons.location_on,
-                        color: AppColors.primary,
-                        size: context.widthPct(28),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            SizedBox(height: context.heightPct(20)),
-
-            // ── Share Trip Status
-            Container(
-              padding: EdgeInsets.all(context.widthPct(16)),
-              decoration: BoxDecoration(
-                color: AppColors.grey50,
-                borderRadius: BorderRadius.circular(context.widthPct(12)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(context.widthPct(8)),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.share_location,
-                      color: AppColors.primary,
-                      size: context.widthPct(22),
-                    ),
-                  ),
-                  SizedBox(width: context.widthPct(14)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Share Trip Status',
-                          style: AppTextStyles.bodyLarge(
-                            context,
-                          ).copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        SizedBox(height: context.heightPct(4)),
-                        Text(
-                          'Keep your loved ones informed. Let them track your ride in real-time until you arrive safely.',
-                          style: AppTextStyles.bodySmall(context).copyWith(
-                            color: AppColors.textSecondary,
-                            height: 1.4,
+              if (_controller.value > 0)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(context.widthPct(50)),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: _controller.value,
+                          child: Container(
+                            color: AppColors.darkRed.withValues(alpha: 0.25),
                           ),
                         ),
-                        SizedBox(height: context.heightPct(14)),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  context.widthPct(50),
-                                ),
-                              ),
-                              padding: EdgeInsets.symmetric(
-                                vertical: context.heightPct(14),
-                              ),
-                              elevation: 0,
-                            ),
-                            onPressed: () {},
-                            child: Text(
-                              'Share with Family',
-                              style: AppTextStyles.button(context).copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
 
-            SizedBox(height: context.heightPct(24)),
+// ── Call 122 ──────────────────────────────────────────────────────────────
 
-            // ── Emergency Contacts header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Emergency Contacts',
-                  style: AppTextStyles.h3(
-                    context,
-                  ).copyWith(fontWeight: FontWeight.bold),
-                ),
-                GestureDetector(
-                  onTap: () {},
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.add_circle_outline,
-                        color: AppColors.primary,
-                        size: context.fontPct(16),
-                      ),
-                      SizedBox(width: context.widthPct(4)),
-                      Text(
-                        'Add New',
-                        style: AppTextStyles.bodySmall(context).copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: context.heightPct(12)),
+class _Call122Button extends StatelessWidget {
+  final SafetyState state;
+  const _Call122Button({required this.state});
 
-            // ── Contacts list
-            ..._contacts.map(
-              (c) => Container(
-                margin: EdgeInsets.only(bottom: context.heightPct(10)),
-                padding: EdgeInsets.all(context.widthPct(16)),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(context.widthPct(12)),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0A000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(context.widthPct(10)),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.person_outline,
-                        color: AppColors.primary,
-                        size: context.widthPct(20),
-                      ),
-                    ),
-                    SizedBox(width: context.widthPct(14)),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            c.name,
-                            style: AppTextStyles.bodyLarge(
-                              context,
-                            ).copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            '${c.relation} • ${c.phone}',
-                            style: AppTextStyles.bodySmall(
-                              context,
-                            ).copyWith(color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.phone_outlined,
-                        color: AppColors.primary,
-                      ),
-                      onPressed: () {},
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            SizedBox(height: context.heightPct(24)),
-
-            // ── Bottom 2 cards
-            Row(
-              children: [
-                Expanded(
-                  child: _BottomCard(
-                    icon: Icons.shield_outlined,
-                    title: 'Safety Center',
-                    subtitle: 'Read our safety guide',
-                    onTap: () {},
-                  ),
-                ),
-                SizedBox(width: context.widthPct(12)),
-                Expanded(
-                  child: _BottomCard(
-                    icon: Icons.mic_outlined,
-                    title: 'Audio Record',
-                    subtitle: 'Securely record ride audio',
-                    onTap: () {},
-                  ),
-                ),
-              ],
-            ),
-          ],
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.secondary,
+          foregroundColor: Colors.white,
+          padding: EdgeInsets.symmetric(vertical: context.heightPct(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(context.widthPct(12)),
+          ),
+          elevation: 0,
+        ),
+        onPressed: () => context.read<SafetyCubit>().call122(),
+        icon: Icon(Icons.local_phone_rounded, color: Colors.white),
+        label: Text(
+          'CALL 122 NOW',
+          style: AppTextStyles.button(context).copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.6,
+          ),
         ),
       ),
     );
   }
 }
+
+// ── How it works ────────────────────────────────────────────────────────
+
+class _HowItWorksCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final steps = <(IconData?, FaIconData?, String)>[
+      (Icons.touch_app_rounded, null, 'Hold the SOS button for a second'),
+      (Icons.my_location_rounded, null, 'We grab your precise GPS location'),
+      (null, FontAwesomeIcons.whatsapp,
+          'WhatsApp opens for every trusted contact, ready to send'),
+    ];
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(context.widthPct(16)),
+      decoration: BoxDecoration(
+        color: AppColors.grey50,
+        borderRadius: BorderRadius.circular(context.widthPct(12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'How SOS works',
+            style: AppTextStyles.bodyLarge(context)
+                .copyWith(fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: context.heightPct(12)),
+          for (final step in steps)
+            Padding(
+              padding: EdgeInsets.only(bottom: context.heightPct(10)),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  step.$1 != null
+                      ? Icon(step.$1, color: AppColors.primary, size: context.widthPct(18))
+                      : FaIcon(step.$2, color: AppColors.primary, size: context.widthPct(18)),
+                  SizedBox(width: context.widthPct(12)),
+                  Expanded(
+                    child: Text(
+                      step.$3,
+                      style: AppTextStyles.bodySmall(context)
+                          .copyWith(color: AppColors.textSecondary, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Share trip status ──────────────────────────────────────────────────────
+
+class _ShareTripStatusCard extends StatelessWidget {
+  final SafetyState state;
+  const _ShareTripStatusCard({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(context.widthPct(16)),
+      decoration: BoxDecoration(
+        color: AppColors.grey50,
+        borderRadius: BorderRadius.circular(context.widthPct(12)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: EdgeInsets.all(context.widthPct(8)),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.share_location,
+              color: AppColors.primary,
+              size: context.widthPct(22),
+            ),
+          ),
+          SizedBox(width: context.widthPct(14)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Share Trip Status',
+                  style: AppTextStyles.bodyLarge(context)
+                      .copyWith(fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: context.heightPct(4)),
+                Text(
+                  'Keep your loved ones informed. Send your current location to everyone on your trusted list.',
+                  style: AppTextStyles.bodySmall(context).copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                SizedBox(height: context.heightPct(14)),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(context.widthPct(50)),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: context.heightPct(14)),
+                      elevation: 0,
+                    ),
+                    onPressed: state.isSendingSos
+                        ? null
+                        : () => context.read<SafetyCubit>().shareTripStatusWithAll(),
+                    child: Text(
+                      'Share with Family',
+                      style: AppTextStyles.button(context).copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Contacts ────────────────────────────────────────────────────────────
+
+class _ContactsHeader extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Emergency Contacts',
+          style: AppTextStyles.h3(context).copyWith(fontWeight: FontWeight.bold),
+        ),
+        GestureDetector(
+          onTap: () => showEmergencyContactDialog(context),
+          child: Row(
+            children: [
+              Icon(Icons.add_circle_outline, color: AppColors.primary, size: context.fontPct(16)),
+              SizedBox(width: context.widthPct(4)),
+              Text(
+                'Add New',
+                style: AppTextStyles.bodySmall(context)
+                    .copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyContactsHint extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(context.widthPct(20)),
+      decoration: BoxDecoration(
+        color: AppColors.grey50,
+        borderRadius: BorderRadius.circular(context.widthPct(12)),
+        border: Border.all(color: AppColors.grey200, style: BorderStyle.solid),
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.people_outline, color: AppColors.grey400, size: context.widthPct(28)),
+          SizedBox(height: context.heightPct(8)),
+          Text(
+            'No trusted contacts yet. Add at least one so SOS has\nsomeone to notify.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodySmall(context).copyWith(color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ContactTile extends StatelessWidget {
+  final EmergencyContactModel contact;
+  final bool busy;
+  const _ContactTile({required this.contact, required this.busy});
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove contact?'),
+        content: Text('${contact.name} will no longer receive SOS alerts.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      context.read<SafetyCubit>().deleteContact(contact);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.only(bottom: context.heightPct(10)),
+      padding: EdgeInsets.all(context.widthPct(16)),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(context.widthPct(12)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A000000), blurRadius: 6, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(context.widthPct(10)),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.person_outline, color: AppColors.primary, size: context.widthPct(20)),
+          ),
+          SizedBox(width: context.widthPct(14)),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => showEmergencyContactDialog(context, existing: contact),
+              behavior: HitTestBehavior.opaque,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(contact.name, style: AppTextStyles.bodyLarge(context).copyWith(fontWeight: FontWeight.bold)),
+                  Text(
+                    '${contact.relation} • ${contact.phone}',
+                    style: AppTextStyles.bodySmall(context).copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Send location on WhatsApp',
+            icon: const FaIcon(FontAwesomeIcons.whatsapp, color: _whatsappGreen, size: 20),
+            onPressed: busy
+                ? null
+                : () => context.read<SafetyCubit>().shareLocationWith(contact),
+          ),
+          IconButton(
+            tooltip: 'Call',
+            icon: Icon(Icons.phone_outlined, color: AppColors.primary),
+            onPressed: () => context.read<SafetyCubit>().callContact(contact),
+          ),
+          IconButton(
+            tooltip: 'Remove',
+            icon: Icon(Icons.delete_outline, color: AppColors.grey400),
+            onPressed: () => _confirmDelete(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Bottom info cards (unchanged placeholders) ─────────────────────────────
 
 class _BottomCard extends StatelessWidget {
   final IconData icon;
@@ -427,58 +678,18 @@ class _BottomCard extends StatelessWidget {
                 color: AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(context.widthPct(8)),
               ),
-              child: Icon(
-                icon,
-                color: AppColors.primary,
-                size: context.widthPct(20),
-              ),
+              child: Icon(icon, color: AppColors.primary, size: context.widthPct(20)),
             ),
             SizedBox(height: context.heightPct(8)),
-            Text(
-              title,
-              style: AppTextStyles.bodyMedium(
-                context,
-              ).copyWith(fontWeight: FontWeight.bold),
-            ),
+            Text(title, style: AppTextStyles.bodyMedium(context).copyWith(fontWeight: FontWeight.bold)),
             SizedBox(height: context.heightPct(2)),
             Text(
               subtitle,
-              style: AppTextStyles.bodySmall(
-                context,
-              ).copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySmall(context).copyWith(color: AppColors.textSecondary),
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _Contact {
-  final String name;
-  final String relation;
-  final String phone;
-  const _Contact({
-    required this.name,
-    required this.relation,
-    required this.phone,
-  });
-}
-
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.15)
-      ..strokeWidth = 1;
-    for (double x = 0; x < size.width; x += 30) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y < size.height; y += 30) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }

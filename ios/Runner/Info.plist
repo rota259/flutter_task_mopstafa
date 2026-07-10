@@ -49,5 +49,11 @@
 	<string>We need your location to show your position on map</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>We need your location to track your trip</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>https</string>
+		<string>whatsapp</string>
+	</array>
 </dict>
 </plist>

@@ -19,14 +19,14 @@ class LoginView extends StatefulWidget {
 }
 
 class _LoginViewState extends State<LoginView> {
-  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _obscure = true;
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -35,7 +35,7 @@ class _LoginViewState extends State<LoginView> {
     FocusScope.of(context).unfocus();
     if (_formKey.currentState!.validate()) {
       context.read<AuthCubit>().login(
-        phone: _phoneController.text.trim(),
+        email: _emailController.text.trim(),
         password: _passwordController.text,
       );
     }
@@ -108,15 +108,15 @@ class _LoginViewState extends State<LoginView> {
                     ),
                     SizedBox(height: context.heightPct(32)),
 
-                    _label(context, 'Phone number'),
+                    _label(context, 'Email'),
                     SizedBox(height: context.heightPct(8)),
                     CustomTextField(
-                      controller: _phoneController,
-                      hintText: '01XXXXXXXXX',
-                      prefixIcon: Icon(Icons.phone_outlined,
+                      controller: _emailController,
+                      hintText: 'you@example.com',
+                      prefixIcon: Icon(Icons.email_outlined,
                           color: AppColors.grey400),
-                      keyboardType: TextInputType.phone,
-                      validator: Validators.phone,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: Validators.email,
                     ),
                     SizedBox(height: context.heightPct(20)),
 
