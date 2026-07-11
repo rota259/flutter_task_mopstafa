@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/services/emergency_call_service.dart';
 import '../data/models/emergency_contact_model.dart';
 import '../data/repos/emergency_contacts_repo.dart';
+import '../data/repos/live_share_repo.dart';
 import 'safety_state.dart';
 
 /// Drives the Safety & Emergency screen: manages trusted contacts (persisted
@@ -19,10 +23,29 @@ import 'safety_state.dart';
 /// itself sends once launched.
 class SafetyCubit extends Cubit<SafetyState> {
   final EmergencyContactsRepo _repo;
+  final LiveShareRepo _liveShareRepo;
 
-  static const String emergencyNumber = '122'; // Egypt police emergency line
+  static const String emergencyNumber = EmergencyCallService.emergencyNumber;
 
-  SafetyCubit(this._repo) : super(const SafetyState());
+  /// How often the rider's coordinates are pushed while live-sharing.
+  static const Duration _liveShareInterval = Duration(seconds: 12);
+
+  Timer? _liveShareTimer;
+
+  SafetyCubit(this._repo, this._liveShareRepo) : super(const SafetyState());
+
+  @override
+  Future<void> close() {
+    // "Leaves the screen" per the spec — the timer must not keep pushing
+    // location updates (or leak) once the safety screen (and its
+    // BlocProvider) is gone. Best-effort stop; if it fails the backend's
+    // own TTL still expires the session within a few hours.
+    _liveShareTimer?.cancel();
+    if (state.liveShareToken != null) {
+      unawaited(_liveShareRepo.stop(state.liveShareToken!));
+    }
+    return super.close();
+  }
 
   void loadContacts() {
     emit(state.copyWith(contacts: _repo.getAll(), clearNotice: true));
@@ -57,7 +80,9 @@ class SafetyCubit extends Cubit<SafetyState> {
   void dismissNotice() => emit(state.copyWith(clearNotice: true));
 
   /// Dials 122 immediately — no confirmation dialog, this is the fast path.
-  Future<bool> call122() => _dial(emergencyNumber);
+  /// Delegates to [EmergencyCallService] so the slide-menu's "Call 122" entry
+  /// (which has no access to this cubit) shares the exact same dial call.
+  Future<bool> call122() => EmergencyCallService.call122();
 
   Future<bool> callContact(EmergencyContactModel contact) =>
       _dial(contact.phone);
@@ -115,24 +140,6 @@ class SafetyCubit extends Cubit<SafetyState> {
     );
 
     await _broadcast(message.toString());
-  }
-
-  /// Softer, non-emergency broadcast — "share my trip status with family".
-  Future<void> shareTripStatusWithAll() async {
-    if (state.contacts.isEmpty) {
-      emit(state.copyWith(
-        notice: 'Add at least one trusted contact first',
-        noticeIsError: true,
-      ));
-      return;
-    }
-    final mapsLink = await _broadcastPrologue();
-
-    final message = mapsLink == null
-        ? "Hi, I'm sharing my ride status with you from Za2zo2a."
-        : "Hi, I'm sharing my current location with you:\n$mapsLink";
-
-    await _broadcast(message);
   }
 
   Future<String?> _broadcastPrologue() async {
@@ -196,5 +203,84 @@ class SafetyCubit extends Cubit<SafetyState> {
       digits = '20$digits';
     }
     return digits;
+  }
+
+  // ── Live location sharing ────────────────────────────────────────────
+
+  /// Starts a live-share session: creates the backend session, begins
+  /// pushing GPS fixes on [_liveShareInterval], and opens the OS share sheet
+  /// (WhatsApp/SMS/etc — the rider picks who to send it to and taps send
+  /// themselves) with the tracking link.
+  Future<void> startLiveShare() async {
+    if (state.isLiveSharing || state.isLiveShareBusy) return;
+    emit(state.copyWith(isLiveShareBusy: true, clearNotice: true));
+    try {
+      final result = await _liveShareRepo.start();
+      emit(state.copyWith(
+        isLiveSharing: true,
+        isLiveShareBusy: false,
+        liveShareToken: result.token,
+        liveShareUrl: result.shareUrl,
+      ));
+      _liveShareTimer?.cancel();
+      _liveShareTimer =
+          Timer.periodic(_liveShareInterval, (_) => _pushLiveLocation());
+      unawaited(_pushLiveLocation()); // first fix immediately, don't wait a full interval
+      await _shareLiveLink(result.shareUrl);
+    } on ApiError catch (e) {
+      emit(state.copyWith(
+        isLiveShareBusy: false,
+        notice: e.message,
+        noticeIsError: true,
+      ));
+    }
+  }
+
+  Future<void> _pushLiveLocation() async {
+    final token = state.liveShareToken;
+    if (token == null) return;
+    try {
+      final position = await LocationService.getCurrentLocation();
+      await _liveShareRepo.updateLocation(
+        token: token,
+        lat: position.latitude,
+        lng: position.longitude,
+      );
+    } catch (_) {
+      // Best-effort — a missed tick isn't fatal, the next timer fire retries.
+    }
+  }
+
+  Future<void> _shareLiveLink(String url) async {
+    final text =
+        "Hi, I'm sharing my live location with you:\n$url\n\nSent from Za2zo2a Safety.";
+    try {
+      await Share.share(text, subject: 'My live location — Za2zo2a');
+    } catch (_) {
+      // The share sheet failing to open shouldn't tear down the session —
+      // the rider can still copy the link themselves.
+    }
+  }
+
+  /// Ends live sharing — stops the timer and invalidates the token
+  /// server-side so the tracking page shows "no longer active".
+  Future<void> stopLiveShare() async {
+    final token = state.liveShareToken;
+    if (token == null) return;
+    _liveShareTimer?.cancel();
+    _liveShareTimer = null;
+    emit(state.copyWith(isLiveShareBusy: true));
+    try {
+      await _liveShareRepo.stop(token);
+    } on ApiError catch (_) {
+      // Fall through — local state is torn down regardless; the backend's
+      // TTL expires the session on its own even if this call failed.
+    }
+    emit(state.copyWith(
+      isLiveSharing: false,
+      isLiveShareBusy: false,
+      clearLiveShare: true,
+      notice: 'Live sharing stopped',
+    ));
   }
 }

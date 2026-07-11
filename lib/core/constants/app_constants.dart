@@ -9,7 +9,7 @@ class AppConstants {
   static const maxZoom = 18.0;
   // Raster OSM tiles — used only by the driver's active-trip map
   // (driver_trip_screen.dart, driver-side, not modified here). Rider maps
-  // moved to MapTiler vector tiles; see MapTileConfig.mapTilerStyleUrl.
+  // use TomTom raster tiles; see MapTileConfig.tomTomRasterTileUrl.
   static const osmTileUrl = MapTileConfig.tileUrlTemplate;
   static const tileSubdomains = MapTileConfig.subdomains;
   static const tileUserAgentPackageName = 'com.za2zo2a.app';

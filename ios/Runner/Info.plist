@@ -49,6 +49,10 @@
 	<string>We need your location to show your position on map</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>We need your location to track your trip</string>
+	<key>NSContactsUsageDescription</key>
+	<string>We need access to your contacts so you can pick a trusted emergency contact.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>We need microphone access to record ride audio for your safety.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/services/emergency_call_service.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../../auth/cubit/auth_state.dart';
@@ -179,7 +180,10 @@ class AppDrawer extends StatelessWidget {
                 _SubDrawerItem(
                   icon: Icons.emergency_outlined,
                   title: 'Call 122',
-                  onTap: () => context.push('/safety'),
+                  // Direct dial — skip the safety screen entirely. Shares the
+                  // same tel: launch as the in-screen button
+                  // (SafetyCubit.call122 delegates to the same service).
+                  onTap: () => EmergencyCallService.call122(),
                 ),
                 _SubDrawerItem(
                   icon: Icons.support_agent_outlined,

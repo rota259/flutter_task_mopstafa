@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Safety feature: pick an emergency contact from the device's contacts. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Safety feature: record ride audio to send to a trusted contact. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:label="Za2zo2a"
@@ -68,6 +72,13 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="tel"/>
+        </intent>
+        <!-- Safety feature: "Add Contact → Choose from Contacts" launches the
+             system contact picker (ACTION_PICK). Android 11+ package
+             visibility requires declaring the intent or resolution fails. -->
+        <intent>
+            <action android:name="android.intent.action.PICK"/>
+            <data android:mimeType="vnd.android.cursor.dir/contact"/>
         </intent>
         <!-- Safety feature: SOS / "Share with Family" open a prefilled
              WhatsApp chat (wa.me) with the trusted contact's number. -->

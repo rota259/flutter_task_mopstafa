@@ -3,13 +3,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher_string.dart';
-import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/map_tile_config.dart';
 import '../../../core/services/location_service.dart';
-import '../../../core/services/map_style_provider.dart';
 
 class PickOnMapView extends StatefulWidget {
   const PickOnMapView({super.key});
@@ -22,12 +20,10 @@ class _PickOnMapViewState extends State<PickOnMapView> {
   final _mapController = MapController();
   LatLng _center = const LatLng(30.0444, 31.2357); // Cairo default
   LatLng? _picked;
-  late final Future<Style> _styleFuture;
 
   @override
   void initState() {
     super.initState();
-    _styleFuture = MapStyleProvider.load();
     _loadCurrentLocation();
   }
 
@@ -53,60 +49,49 @@ class _PickOnMapViewState extends State<PickOnMapView> {
       ),
       body: Stack(
         children: [
-          FutureBuilder<Style>(
-            future: _styleFuture,
-            builder: (context, snapshot) {
-              final style = snapshot.data;
-              return FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: _center,
-                  initialZoom: AppConstants.initialMapZoom,
-                  minZoom: AppConstants.minZoom,
-                  maxZoom: AppConstants.maxZoom,
-                  onTap: (tapPos, point) {
-                    setState(() => _picked = point);
-                  },
-                ),
-                children: [
-                  if (style != null)
-                    VectorTileLayer(
-                      tileProviders: style.providers,
-                      theme: style.theme,
-                      sprites: style.sprites,
-                      layerMode: VectorTileLayerMode.vector,
-                    )
-                  else
-                    ColoredBox(color: AppColors.grey100),
-                  if (_picked != null)
-                    MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: _picked!,
-                          width: 44,
-                          height: 44,
-                          child: Icon(Icons.location_on,
-                              color: AppColors.primary, size: 40),
-                        ),
-                      ],
+          FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: _center,
+              initialZoom: AppConstants.initialMapZoom,
+              minZoom: AppConstants.minZoom,
+              maxZoom: AppConstants.maxZoom,
+              onTap: (tapPos, point) {
+                setState(() => _picked = point);
+              },
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: MapTileConfig.tomTomRasterTileUrl,
+                userAgentPackageName: MapTileConfig.userAgentPackageName,
+              ),
+              if (_picked != null)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _picked!,
+                      width: 44,
+                      height: 44,
+                      child: Icon(Icons.location_on,
+                          color: AppColors.primary, size: 40),
                     ),
-                  RichAttributionWidget(
-                    attributions: [
-                      TextSourceAttribution(
-                        MapTileConfig.mapTilerAttribution,
-                        onTap: () => launchUrlString(
-                            MapTileConfig.mapTilerAttributionUrl),
-                      ),
-                      TextSourceAttribution(
-                        MapTileConfig.osmAttribution,
-                        onTap: () =>
-                            launchUrlString(MapTileConfig.osmAttributionUrl),
-                      ),
-                    ],
+                  ],
+                ),
+              RichAttributionWidget(
+                attributions: [
+                  TextSourceAttribution(
+                    MapTileConfig.tomTomAttribution,
+                    onTap: () =>
+                        launchUrlString(MapTileConfig.tomTomAttributionUrl),
+                  ),
+                  TextSourceAttribution(
+                    MapTileConfig.osmAttribution,
+                    onTap: () =>
+                        launchUrlString(MapTileConfig.osmAttributionUrl),
                   ),
                 ],
-              );
-            },
+              ),
+            ],
           ),
           // Center crosshair hint (before pick)
           if (_picked == null)

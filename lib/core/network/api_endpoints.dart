@@ -3,7 +3,7 @@ class ApiEndpoints {
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'http://192.168.1.2:3000',
+    defaultValue: 'http://192.168.1.23:3000',
 
   );
 
@@ -34,8 +34,7 @@ class ApiEndpoints {
   static const String geocode = '/api/map/geocode';
   static const String reverseGeocode = '/api/map/reverse-geocode';
   static const String route = '/api/map/route';
-  static const String placesAutocomplete = '/api/map/places/autocomplete';
-  static const String placeDetails = '/api/map/places/details';
+  static const String searchPlaces = '/api/map/search-places';
 
   // ── Trips ───────────────────────────────────────────────────────────────
   static const String trips = '/api/trips';
@@ -88,6 +87,13 @@ class ApiEndpoints {
   static const String driverDocuments = '/api/driver/documents';
   static String driverDocumentUpload(String type) =>
       '/api/driver/documents/$type';
+
+  // ── Safety (rider) ──────────────────────────────────────────────────────
+  static const String liveShareStart = '/api/safety/live-share/start';
+  static String liveShareLocation(String token) =>
+      '/api/safety/live-share/$token/location';
+  static String liveShareStop(String token) =>
+      '/api/safety/live-share/$token/stop';
 
   // ── Health ──────────────────────────────────────────────────────────────
   static const String health = '/health';

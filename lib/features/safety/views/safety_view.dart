@@ -9,7 +9,9 @@ import '../../../core/utils/responsive.dart';
 import '../cubit/safety_cubit.dart';
 import '../cubit/safety_state.dart';
 import '../data/models/emergency_contact_model.dart';
+import 'widgets/contact_picker.dart';
 import 'widgets/emergency_contact_dialog.dart';
+import 'widgets/voice_recorder_sheet.dart';
 
 const _whatsappGreen = Color(0xFF25D366);
 
@@ -95,7 +97,7 @@ class _SafetyViewState extends State<SafetyView> {
                         icon: Icons.mic_outlined,
                         title: 'Audio Record',
                         subtitle: 'Securely record ride audio',
-                        onTap: () {},
+                        onTap: () => showVoiceRecorderSheet(context),
                       ),
                     ),
                   ],
@@ -426,11 +428,17 @@ class _ShareTripStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sharing = state.isLiveSharing;
     return Container(
       padding: EdgeInsets.all(context.widthPct(16)),
       decoration: BoxDecoration(
-        color: AppColors.grey50,
+        color: sharing
+            ? AppColors.primary.withValues(alpha: 0.06)
+            : AppColors.grey50,
         borderRadius: BorderRadius.circular(context.widthPct(12)),
+        border: sharing
+            ? Border.all(color: AppColors.primary.withValues(alpha: 0.3))
+            : null,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,7 +450,7 @@ class _ShareTripStatusCard extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.share_location,
+              sharing ? Icons.share_location_outlined : Icons.share_location,
               color: AppColors.primary,
               size: context.widthPct(22),
             ),
@@ -453,13 +461,15 @@ class _ShareTripStatusCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Share Trip Status',
+                  sharing ? 'Live Sharing Active' : 'Share Trip Status',
                   style: AppTextStyles.bodyLarge(context)
                       .copyWith(fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: context.heightPct(4)),
                 Text(
-                  'Keep your loved ones informed. Send your current location to everyone on your trusted list.',
+                  sharing
+                      ? 'Your live location updates automatically. Anyone with the link can follow along until you stop sharing.'
+                      : 'Keep your loved ones informed with a live-updating link — pick who to send it to.',
                   style: AppTextStyles.bodySmall(context).copyWith(
                     color: AppColors.textSecondary,
                     height: 1.4,
@@ -470,23 +480,35 @@ class _ShareTripStatusCard extends StatelessWidget {
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor:
+                          sharing ? AppColors.error : AppColors.primary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(context.widthPct(50)),
                       ),
                       padding: EdgeInsets.symmetric(vertical: context.heightPct(14)),
                       elevation: 0,
                     ),
-                    onPressed: state.isSendingSos
+                    onPressed: state.isLiveShareBusy
                         ? null
-                        : () => context.read<SafetyCubit>().shareTripStatusWithAll(),
-                    child: Text(
-                      'Share with Family',
-                      style: AppTextStyles.button(context).copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                        : () => sharing
+                            ? context.read<SafetyCubit>().stopLiveShare()
+                            : context.read<SafetyCubit>().startLiveShare(),
+                    child: state.isLiveShareBusy
+                        ? SizedBox(
+                            width: context.widthPct(18),
+                            height: context.widthPct(18),
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            sharing ? 'Stop Sharing' : 'Share with Family',
+                            style: AppTextStyles.button(context).copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -511,7 +533,7 @@ class _ContactsHeader extends StatelessWidget {
           style: AppTextStyles.h3(context).copyWith(fontWeight: FontWeight.bold),
         ),
         GestureDetector(
-          onTap: () => showEmergencyContactDialog(context),
+          onTap: () => showAddContactOptions(context),
           child: Row(
             children: [
               Icon(Icons.add_circle_outline, color: AppColors.primary, size: context.fontPct(16)),

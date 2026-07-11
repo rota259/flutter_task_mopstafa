@@ -1,6 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:za2zo2a/features/map/data/repos/places_repo.dart';
+import 'package:za2zo2a/features/profile/data/profile_repo.dart';
+import 'package:za2zo2a/features/safety/data/repos/emergency_contacts_repo.dart';
+import 'package:za2zo2a/features/safety/data/repos/live_share_repo.dart';
+import 'package:za2zo2a/features/wallet/data/wallet_repo.dart';
 
 import 'core/network/dio_client.dart';
 import 'core/services/session_manager.dart';
@@ -15,13 +20,10 @@ import 'features/home/domain/repositories/places_repository.dart';
 import 'features/home/domain/usecases/get_user_location_usecase.dart';
 import 'features/home/domain/usecases/search_places_usecase.dart';
 import 'features/home/cubit/home_cubit.dart';
-import 'features/map/data/repos/places_repo.dart';
-import 'features/profile/data/profile_repo.dart';
-import 'features/safety/data/repos/emergency_contacts_repo.dart';
+import 'features/safety/cubit/safety_cubit.dart';
 import 'features/trip/data/repos/maps_repo.dart';
 import 'features/trip/data/repos/trip_repo.dart';
 import 'features/trips/data/repos/trips_repo.dart';
-import 'features/wallet/data/wallet_repo.dart';
 
 final sl = GetIt.instance;
 
@@ -74,9 +76,15 @@ Future<void> init() async {
   sl.registerLazySingleton<EmergencyContactsRepo>(
     () => EmergencyContactsRepo(sl<SharedPreferences>()),
   );
+  sl.registerLazySingleton<LiveShareRepo>(
+    () => LiveShareRepo(sl<DioClient>()),
+  );
 
   // ── Cubits ────────────────────────────────────────────────────────────────
-  sl.registerFactory(() => HomeCubit(sl<MapsRepo>()));
+  sl.registerFactory(() => HomeCubit(sl()));
+  sl.registerFactory(
+    () => SafetyCubit(sl<EmergencyContactsRepo>(), sl<LiveShareRepo>()),
+  );
 
   // Warm the in-memory token cache so the interceptor can attach it.
   await sl<SessionManager>().bootstrap();

@@ -7,7 +7,6 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/debouncer.dart';
 import '../../../../core/utils/responsive.dart';
-import '../../../../core/utils/search_session_token.dart';
 import '../../../injection_container.dart';
 import '../../map/data/repos/places_repo.dart';
 import '../../trip/data/repos/maps_repo.dart';
@@ -26,11 +25,10 @@ class SearchLocationView extends StatefulWidget {
 class _SearchLocationViewState extends State<SearchLocationView> {
   final _searchController = TextEditingController();
   final _debouncer = Debouncer(delay: const Duration(milliseconds: 400));
-  final _sessionToken = SearchSessionToken();
 
   List<PlaceSuggestion> _results = [];
   bool _isLoading = false;
-  bool _isResolving = false;
+  bool _isSaving = false;
   bool _searchUnavailable = false;
 
   Future<void> _search(String query) async {
@@ -48,11 +46,7 @@ class _SearchLocationViewState extends State<SearchLocationView> {
       final near = context.read<HomeCubit>().state is HomeLoaded
           ? (context.read<HomeCubit>().state as HomeLoaded).currentLocationCoords
           : null;
-      final results = await sl<PlacesRepo>().autocomplete(
-        query,
-        _sessionToken.value,
-        near: near,
-      );
+      final results = await sl<PlacesRepo>().search(query, near: near);
       if (!mounted) return;
       setState(() {
         _results = results;
@@ -80,17 +74,13 @@ class _SearchLocationViewState extends State<SearchLocationView> {
   }
 
   Future<void> _onSelected(PlaceSuggestion place) async {
-    setState(() => _isResolving = true);
+    // TomTom search results already carry real coordinates — no separate
+    // "details" round trip needed before saving/selecting.
+    final name = place.placeName.isNotEmpty ? place.placeName : place.text;
+    final coords = place.coordinates;
+
+    setState(() => _isSaving = true);
     try {
-      final details = await sl<PlacesRepo>().details(
-        place.placeId,
-        _sessionToken.value,
-      );
-      if (!mounted) return;
-
-      final name = details.address.isNotEmpty ? details.address : place.fullText;
-      final coords = details.coordinates;
-
       final cubit = context.read<HomeCubit>();
       if (widget.locationType == 'home') {
         await cubit.saveHomeAddress(address: name, coords: coords);
@@ -102,13 +92,10 @@ class _SearchLocationViewState extends State<SearchLocationView> {
       if (mounted) context.pop();
     } on ApiError catch (e) {
       if (!mounted) return;
-      setState(() => _isResolving = false);
+      setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message)),
       );
-    } finally {
-      // Billing session ends with this Details call.
-      _sessionToken.next();
     }
   }
 
@@ -251,16 +238,16 @@ class _SearchLocationViewState extends State<SearchLocationView> {
                                   ),
                                 ),
                                 title: Text(
-                                  place.mainText.isNotEmpty
-                                      ? place.mainText
-                                      : place.fullText,
+                                  place.text.isNotEmpty
+                                      ? place.text
+                                      : place.placeName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTextStyles.bodyLarge(context)
                                       .copyWith(fontWeight: FontWeight.bold),
                                 ),
                                 subtitle: Text(
-                                  place.secondaryText,
+                                  place.placeName,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTextStyles.bodySmall(context),
@@ -272,7 +259,7 @@ class _SearchLocationViewState extends State<SearchLocationView> {
               ),
             ],
           ),
-          if (_isResolving)
+          if (_isSaving)
             Container(
               color: Colors.black26,
               child: const Center(child: CircularProgressIndicator()),

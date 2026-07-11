@@ -3,16 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher_string.dart';
-import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/map_tile_config.dart';
-import '../../../../../core/services/map_style_provider.dart';
 import '../../../map_constants.dart';
 import '../../viewmodel/map_state.dart';
 import 'map_marker_icon.dart';
 
-/// Renders the live map: MapTiler vector tiles, route polyline, user/
+/// Renders the live map: TomTom raster tiles, route polyline, user/
 /// destination markers.
 ///
 /// This widget is rebuilt on every GPS tick (the user marker legitimately
@@ -44,14 +42,6 @@ class _MapCanvasState extends State<MapCanvas> {
 
   LatLng? _cachedDestination;
   Widget? _cachedDestinationMarker;
-
-  late final Future<Style> _styleFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _styleFuture = MapStyleProvider.load();
-  }
 
   Widget _buildPolylineLayer(List<LatLng> routePoints) {
     if (_cachedPolylineLayer != null &&
@@ -96,63 +86,52 @@ class _MapCanvasState extends State<MapCanvas> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
-    return FutureBuilder<Style>(
-      future: _styleFuture,
-      builder: (context, snapshot) {
-        final style = snapshot.data;
-        return FlutterMap(
-          mapController: widget.mapController,
-          options: MapOptions(
-            initialCenter: state.userLocation,
-            initialZoom: MapConstants.initialZoom,
-            minZoom: MapConstants.minZoom,
-            maxZoom: MapConstants.maxZoom,
-            onTap: (tapPosition, point) => widget.onMapTap(),
-            onPositionChanged: widget.onPositionChanged,
-          ),
-          children: [
-            if (style != null)
-              VectorTileLayer(
-                tileProviders: style.providers,
-                theme: style.theme,
-                sprites: style.sprites,
-                layerMode: VectorTileLayerMode.vector,
-              )
-            else
-              ColoredBox(color: AppColors.grey100),
-            if (state.routePoints.isNotEmpty)
-              _buildPolylineLayer(state.routePoints),
-            // User marker: recreated every tick by design — it needs to move.
-            MarkerLayer(
-              key: const ValueKey('user-marker-layer'),
-              markers: [
-                Marker(
-                  key: const ValueKey('user-marker'),
-                  point: state.userLocation,
-                  width: 70,
-                  height: 70,
-                  child: const IgnorePointer(child: MapUserLocationMarker()),
-                ),
-              ],
-            ),
-            if (state.destination != null)
-              _buildDestinationMarker(state.destination!),
-            RichAttributionWidget(
-              attributions: [
-                TextSourceAttribution(
-                  MapTileConfig.mapTilerAttribution,
-                  onTap: () =>
-                      launchUrlString(MapTileConfig.mapTilerAttributionUrl),
-                ),
-                TextSourceAttribution(
-                  MapTileConfig.osmAttribution,
-                  onTap: () => launchUrlString(MapTileConfig.osmAttributionUrl),
-                ),
-              ],
+    return FlutterMap(
+      mapController: widget.mapController,
+      options: MapOptions(
+        initialCenter: state.userLocation,
+        initialZoom: MapConstants.initialZoom,
+        minZoom: MapConstants.minZoom,
+        maxZoom: MapConstants.maxZoom,
+        onTap: (tapPosition, point) => widget.onMapTap(),
+        onPositionChanged: widget.onPositionChanged,
+      ),
+      children: [
+        TileLayer(
+          urlTemplate: MapTileConfig.tomTomRasterTileUrl,
+          userAgentPackageName: MapTileConfig.userAgentPackageName,
+        ),
+        if (state.routePoints.isNotEmpty)
+          _buildPolylineLayer(state.routePoints),
+        // User marker: recreated every tick by design — it needs to move.
+        MarkerLayer(
+          key: const ValueKey('user-marker-layer'),
+          markers: [
+            Marker(
+              key: const ValueKey('user-marker'),
+              point: state.userLocation,
+              width: 70,
+              height: 70,
+              child: const IgnorePointer(child: MapUserLocationMarker()),
             ),
           ],
-        );
-      },
+        ),
+        if (state.destination != null)
+          _buildDestinationMarker(state.destination!),
+        RichAttributionWidget(
+          attributions: [
+            TextSourceAttribution(
+              MapTileConfig.tomTomAttribution,
+              onTap: () =>
+                  launchUrlString(MapTileConfig.tomTomAttributionUrl),
+            ),
+            TextSourceAttribution(
+              MapTileConfig.osmAttribution,
+              onTap: () => launchUrlString(MapTileConfig.osmAttributionUrl),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
