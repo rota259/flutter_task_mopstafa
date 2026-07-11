@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../injection_container.dart';
+import '../../map/data/repos/places_repo.dart';
 import '../../map/domain/usecases/get_user_location_use_case.dart';
 import '../../map/presentation/view/map_view.dart';
 import '../../map/presentation/viewmodel/map_cubit.dart';
@@ -26,8 +28,10 @@ class _HomeViewState extends State<HomeView> {
   @override
   void initState() {
     super.initState();
-    _mapCubit = MapCubit(getUserLocationUseCase: const GetUserLocationUseCase())
-      ..initLocation();
+    _mapCubit = MapCubit(
+      getUserLocationUseCase: const GetUserLocationUseCase(),
+      placesRepo: sl<PlacesRepo>(),
+    )..initLocation();
   }
 
   @override

@@ -95,7 +95,38 @@ class UserModel {
       totalRatings: json.integer(['totalRatings', 'total_ratings']),
       totalTrips: json.integer(['totalTrips', 'total_trips', 'trips']),
       isAvailable: json.boolean(['isAvailable', 'available', 'online']),
-      photoUrl: json.str(['photoUrl', 'photo', 'avatar', 'profileImage']),
+      photoUrl: json.str([
+        'photoUrl',
+        'profilePhoto',
+        'photo',
+        'avatar',
+        'profileImage',
+      ]),
+    );
+  }
+
+  UserModel copyWith({
+    String? name,
+    String? email,
+    String? phone,
+    double? rating,
+    int? totalRatings,
+    int? totalTrips,
+    String? photoUrl,
+  }) {
+    return UserModel(
+      id: id,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      role: role,
+      licenseNumber: licenseNumber,
+      vehicleInfo: vehicleInfo,
+      rating: rating ?? this.rating,
+      totalRatings: totalRatings ?? this.totalRatings,
+      totalTrips: totalTrips ?? this.totalTrips,
+      isAvailable: isAvailable,
+      photoUrl: photoUrl ?? this.photoUrl,
     );
   }
 

@@ -22,6 +22,7 @@ import '../../features/home/views/pick_on_map_view.dart';
 import '../../features/home/views/search_location_view.dart';
 import '../../features/notifications/views/notifications_view.dart';
 import '../../features/payment/views/payment_view.dart';
+import '../../features/profile/views/edit_profile_view.dart';
 import '../../features/profile/views/profile_view.dart';
 import '../../features/profile/views/settings_view.dart';
 import '../../features/role_selection/views/role_selection_view.dart';
@@ -90,6 +91,10 @@ class AppRouter {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsView(),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (context, state) => const EditProfileView(),
       ),
       GoRoute(
         path: '/notifications',

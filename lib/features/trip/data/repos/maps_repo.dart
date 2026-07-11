@@ -54,6 +54,73 @@ class MapsRepo with RepositoryBase {
     });
   }
 
+  /// Saved Home/Work addresses (rider). label is "home" | "work".
+  Future<Map<String, SavedLocation>> getSavedLocations() {
+    return guard(() async {
+      final res = await _client.dio.get(ApiEndpoints.savedLocations);
+      final data = _asMap(res.data);
+      final list = data['savedLocations'];
+      final result = <String, SavedLocation>{};
+      if (list is List) {
+        for (final item in list) {
+          if (item is Map) {
+            final loc = SavedLocation.fromJson(Map<String, dynamic>.from(item));
+            if (loc != null) result[loc.label] = loc;
+          }
+        }
+      }
+      return result;
+    });
+  }
+
+  Future<void> upsertSavedLocation({
+    required String label,
+    required String address,
+    required LatLng coordinates,
+  }) {
+    return guard(() async {
+      await _client.dio.put(
+        ApiEndpoints.savedLocation(label),
+        data: {
+          'address': address,
+          'coordinates': {
+            'lat': coordinates.latitude,
+            'lng': coordinates.longitude,
+          },
+        },
+      );
+    });
+  }
+
   Map<String, dynamic> _asMap(dynamic data) =>
       data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+}
+
+/// A rider's saved Home/Work address with coordinates, as returned by
+/// GET /api/users/me/saved-locations.
+class SavedLocation {
+  final String label;
+  final String address;
+  final LatLng coordinates;
+
+  const SavedLocation({
+    required this.label,
+    required this.address,
+    required this.coordinates,
+  });
+
+  static SavedLocation? fromJson(Map<String, dynamic> json) {
+    final label = json['label'];
+    final address = json['address'];
+    final coords = json['coordinates'];
+    if (label is! String || address is! String || coords is! Map) return null;
+    final lat = coords['lat'];
+    final lng = coords['lng'];
+    if (lat is! num || lng is! num) return null;
+    return SavedLocation(
+      label: label,
+      address: address,
+      coordinates: LatLng(lat.toDouble(), lng.toDouble()),
+    );
+  }
 }

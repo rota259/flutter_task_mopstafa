@@ -27,7 +27,7 @@ class MapInteractivePane extends StatelessWidget {
   final VoidCallback onCenterOnUserLocation;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
-  final void Function(MapPosition position, bool hasGesture) onPositionChanged;
+  final void Function(MapCamera camera, bool hasGesture) onPositionChanged;
 
   const MapInteractivePane({
     super.key,

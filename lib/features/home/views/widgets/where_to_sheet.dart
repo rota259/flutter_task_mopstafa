@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:latlong2/latlong.dart';
 import '../../cubit/home_cubit.dart';
 import '../../cubit/home_state.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -92,10 +93,14 @@ class WhereToSheet extends StatelessWidget {
                 builder: (context, state) {
                   String? homeAddress;
                   String? workAddress;
+                  LatLng? homeCoords;
+                  LatLng? workCoords;
 
                   if (state is HomeLoaded) {
                     homeAddress = state.savedHomeAddress;
                     workAddress = state.savedWorkAddress;
+                    homeCoords = state.savedHomeCoords;
+                    workCoords = state.savedWorkCoords;
                   }
 
                   return Column(
@@ -124,7 +129,10 @@ class WhereToSheet extends StatelessWidget {
                           if (homeAddress == null) {
                             context.push('/home/search/home');
                           } else {
-                            context.read<HomeCubit>().selectDestination(homeAddress);
+                            context.read<HomeCubit>().selectDestination(
+                                  homeAddress,
+                                  coords: homeCoords,
+                                );
                           }
                         },
                       ),
@@ -152,7 +160,10 @@ class WhereToSheet extends StatelessWidget {
                           if (workAddress == null) {
                             context.push('/home/search/work');
                           } else {
-                            context.read<HomeCubit>().selectDestination(workAddress);
+                            context.read<HomeCubit>().selectDestination(
+                                  workAddress,
+                                  coords: workCoords,
+                                );
                           }
                         },
                       ),

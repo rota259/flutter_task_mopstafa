@@ -6,9 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../../auth/cubit/auth_state.dart';
-import '../../../profile/cubit/profile_cubit.dart';
-import '../../../profile/cubit/profile_state.dart';
-import 'dart:io';
+import '../../../profile/views/widgets/rider_avatar.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -20,16 +18,11 @@ class AppDrawer extends StatelessWidget {
       child: Column(
         children: [
           // ── Red Header
-          BlocBuilder<ProfileCubit, ProfileState>(
-            builder: (context, state) {
-              final authState = context.watch<AuthCubit>().state;
+          BlocBuilder<AuthCubit, AuthState>(
+            builder: (context, authState) {
               final user = authState is Authenticated ? authState.user : null;
-              final name = user?.name ??
-                  (state is ProfileLoaded ? state.name : 'User');
+              final name = user?.name ?? 'User';
               final rating = user?.rating;
-              final imagePath = state is ProfileLoaded
-                  ? state.profileImagePath
-                  : null;
 
               return Container(
                 width: double.infinity,
@@ -42,20 +35,11 @@ class AppDrawer extends StatelessWidget {
                 color: AppColors.primary,
                 child: Row(
                   children: [
-                    // Avatar
-                    CircleAvatar(
+                    // Avatar — same source as the profile/settings screens
+                    // (AuthCubit's user), so it stays in sync everywhere.
+                    RiderAvatar(
+                      photoUrl: user?.photoUrl,
                       radius: context.widthPct(28),
-                      backgroundColor: AppColors.grey200,
-                      backgroundImage: imagePath != null
-                          ? FileImage(File(imagePath))
-                          : null,
-                      child: imagePath == null
-                          ? Icon(
-                              Icons.person,
-                              size: context.widthPct(30),
-                              color: AppColors.grey500,
-                            )
-                          : null,
                     ),
                     SizedBox(width: context.widthPct(16)),
                     Column(

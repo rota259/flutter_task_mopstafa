@@ -23,7 +23,9 @@ class HomeLoaded extends HomeState {
   final String? selectedDestination;
   final LatLng? selectedDestinationCoords;
   final String? savedHomeAddress;
+  final LatLng? savedHomeCoords;
   final String? savedWorkAddress;
+  final LatLng? savedWorkCoords;
 
   const HomeLoaded({
     this.currentLocation,
@@ -33,7 +35,9 @@ class HomeLoaded extends HomeState {
     this.selectedDestination,
     this.selectedDestinationCoords,
     this.savedHomeAddress,
+    this.savedHomeCoords,
     this.savedWorkAddress,
+    this.savedWorkCoords,
   });
 
   /// The coordinates sent as the trip origin: custom pickup, else current GPS.
@@ -52,7 +56,9 @@ class HomeLoaded extends HomeState {
     selectedDestination,
     selectedDestinationCoords,
     savedHomeAddress,
+    savedHomeCoords,
     savedWorkAddress,
+    savedWorkCoords,
   ];
 }
 

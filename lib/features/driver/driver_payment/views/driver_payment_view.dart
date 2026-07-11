@@ -39,6 +39,9 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
 
   bool _recharging = false;
   bool _confirmingPayment = false;
+  String _rechargeMethod = 'wallet'; // 'wallet' | 'card' — Paymob's Unified
+  // Checkout page lets the driver pick either regardless; this is only
+  // recorded on the Transaction for bookkeeping.
 
   @override
   void initState() {
@@ -165,15 +168,11 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
 
   Future<void> _recharge(double amount) async {
     if (_recharging || amount <= 0) return;
-    if (!_hasWallet) {
-      _snack('Save a wallet number first');
-      return;
-    }
     setState(() => _recharging = true);
     try {
       final result = await sl<DriverRepo>().rechargeBalance(
         amount: amount,
-        method: 'wallet',
+        method: _rechargeMethod,
       );
       if (!mounted) return;
 
@@ -613,7 +612,6 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
   static const List<double> _quickAmounts = [100, 200, 500];
 
   Widget _rechargeSection(BuildContext context) {
-    final canRecharge = _hasWallet;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(context.widthPct(20)),
@@ -632,109 +630,106 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.0)),
           SizedBox(height: context.heightPct(12)),
-          if (!canRecharge)
-            Text(
-              'Save a wallet number below first.',
-              style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                  fontStyle: FontStyle.italic),
-            )
-          else ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final amount in _quickAmounts)
-                  _AmountChip(
-                    label: '${amount.toStringAsFixed(0)} $_currency',
-                    selected:
-                        _rechargeAmountCtrl.text == amount.toStringAsFixed(0),
-                    onTap: () => setState(
-                      () => _rechargeAmountCtrl.text =
-                          amount.toStringAsFixed(0),
-                    ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final amount in _quickAmounts)
+                _AmountChip(
+                  label: '${amount.toStringAsFixed(0)} $_currency',
+                  selected:
+                      _rechargeAmountCtrl.text == amount.toStringAsFixed(0),
+                  onTap: () => setState(
+                    () => _rechargeAmountCtrl.text =
+                        amount.toStringAsFixed(0),
                   ),
-              ],
+                ),
+            ],
+          ),
+          SizedBox(height: context.heightPct(12)),
+          _label('AMOUNT ($_currency)'),
+          TextField(
+            controller: _rechargeAmountCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Custom amount',
+              hintStyle: TextStyle(color: Colors.black38, fontSize: 14),
+              filled: true,
+              fillColor: AppColors.grey50,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
             ),
-            SizedBox(height: context.heightPct(12)),
-            _label('AMOUNT ($_currency)'),
-            TextField(
-              controller: _rechargeAmountCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Custom amount',
-                hintStyle: TextStyle(color: Colors.black38, fontSize: 14),
-                filled: true,
-                fillColor: AppColors.grey50,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(
+          ),
+          SizedBox(height: context.heightPct(12)),
+          _label('PAY WITH'),
+          Text(
+            "You'll choose card or wallet on Paymob's secure checkout page.",
+            style: TextStyle(
+                fontSize: 11,
+                color: AppColors.textSecondary,
+                fontStyle: FontStyle.italic),
+          ),
+          SizedBox(height: context.heightPct(8)),
+          Row(
+            children: [
+              Expanded(
+                child: _MethodOption(
+                  label: 'Mobile Wallet',
+                  selected: _rechargeMethod == 'wallet',
+                  onTap: () => setState(() => _rechargeMethod = 'wallet'),
+                ),
+              ),
+              SizedBox(width: context.widthPct(8)),
+              Expanded(
+                child: _MethodOption(
+                  label: 'Card',
+                  selected: _rechargeMethod == 'card',
+                  onTap: () => setState(() => _rechargeMethod = 'card'),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: context.heightPct(16)),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE91E63),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
                 ),
               ),
+              onPressed: (_recharging || _confirmingPayment)
+                  ? null
+                  : () {
+                      final amount =
+                          double.tryParse(_rechargeAmountCtrl.text.trim());
+                      if (amount == null || amount <= 0) {
+                        _snack('Enter a valid amount');
+                        return;
+                      }
+                      _recharge(amount);
+                    },
+              child: (_recharging || _confirmingPayment)
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text('RECHARGE',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.0)),
             ),
-            SizedBox(height: context.heightPct(12)),
-            _label('PAY WITH'),
-            Row(
-              children: [
-                Expanded(
-                  child: _MethodOption(
-                    label: 'Mobile Wallet',
-                    selected: true,
-                    onTap: () {},
-                  ),
-                ),
-                SizedBox(width: context.widthPct(8)),
-                Expanded(
-                  child: _MethodOption(
-                    label: 'Card (Coming soon)',
-                    selected: false,
-                    disabled: true,
-                    onTap: () {},
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: context.heightPct(16)),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE91E63),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                onPressed: (_recharging || _confirmingPayment)
-                    ? null
-                    : () {
-                        final amount =
-                            double.tryParse(_rechargeAmountCtrl.text.trim());
-                        if (amount == null || amount <= 0) {
-                          _snack('Enter a valid amount');
-                          return;
-                        }
-                        _recharge(amount);
-                      },
-                child: (_recharging || _confirmingPayment)
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : Text('RECHARGE',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.0)),
-              ),
-            ),
-          ],
+          ),
         ],
       ),
     );
@@ -860,32 +855,26 @@ class _MethodOption extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final bool disabled;
 
   const _MethodOption({
     required this.label,
     required this.selected,
     required this.onTap,
-    this.disabled = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: disabled ? null : onTap,
+      onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: disabled
-              ? AppColors.grey100
-              : (selected ? Colors.pink.shade50 : AppColors.grey50),
+          color: selected ? Colors.pink.shade50 : AppColors.grey50,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: disabled
-                ? AppColors.grey200
-                : (selected ? const Color(0xFFE91E63) : AppColors.grey200),
+            color: selected ? const Color(0xFFE91E63) : AppColors.grey200,
           ),
         ),
         child: Text(
@@ -893,9 +882,7 @@ class _MethodOption extends StatelessWidget {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 12,
-            color: disabled
-                ? AppColors.textSecondary
-                : (selected ? const Color(0xFFE91E63) : AppColors.textPrimary),
+            color: selected ? const Color(0xFFE91E63) : AppColors.textPrimary,
           ),
         ),
       ),

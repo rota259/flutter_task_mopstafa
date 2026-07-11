@@ -8,6 +8,7 @@ import '../../../../core/utils/responsive.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/cubit/auth_state.dart';
 import '../../auth/views/widgets/delete_account_dialog.dart';
+import 'widgets/rider_avatar.dart';
 
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
@@ -40,64 +41,30 @@ class _SettingsViewState extends State<SettingsView> {
         child: Column(
           children: [
             SizedBox(height: context.heightPct(20)),
-            // ── Profile Section
-            Center(
-              child: Stack(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primary, width: 2),
-                    ),
-                    child: CircleAvatar(
-                      radius: context.widthPct(50),
-                      backgroundImage: const NetworkImage(
-                        'https://i.pravatar.cc/150?u=alexvolt',
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: Icon(
-                        Icons.edit,
-                        color: Colors.white,
-                        size: context.widthPct(16),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: context.heightPct(16)),
+            // ── Profile Section — same AuthCubit-backed source as the
+            // profile screen and drawer, so the photo stays in sync.
             Builder(builder: (context) {
               final authState = context.watch<AuthCubit>().state;
-              final name = authState is Authenticated
-                  ? authState.user.name
-                  : 'User';
-              final email = authState is Authenticated
-                  ? authState.user.email
-                  : '';
-              final phone = authState is Authenticated
-                  ? authState.user.phone
-                  : '';
+              final user = authState is Authenticated ? authState.user : null;
               return Column(
                 children: [
-                  Text(name,
+                  Center(
+                    child: GestureDetector(
+                      onTap: () => context.push('/profile/edit'),
+                      child: RiderAvatar(
+                        photoUrl: user?.photoUrl,
+                        radius: context.widthPct(50),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: context.heightPct(16)),
+                  Text(user?.name ?? 'User',
                       style: AppTextStyles.h2(context)
                           .copyWith(fontWeight: FontWeight.bold)),
-                  if (email.isNotEmpty)
-                    Text(email, style: AppTextStyles.bodySmall(context)),
-                  if (phone.isNotEmpty)
-                    Text(phone, style: AppTextStyles.bodySmall(context)),
+                  if ((user?.email ?? '').isNotEmpty)
+                    Text(user!.email, style: AppTextStyles.bodySmall(context)),
+                  if ((user?.phone ?? '').isNotEmpty)
+                    Text(user!.phone, style: AppTextStyles.bodySmall(context)),
                 ],
               );
             }),
@@ -123,15 +90,6 @@ class _SettingsViewState extends State<SettingsView> {
                 );
               },
             ),
-            _SettingsTile(
-              icon: Icons.translate,
-              iconColor: Colors.orange,
-              iconBg: const Color(0xFFFFF4E5),
-              title: 'Language',
-              subtitle: 'English (US)',
-              onTap: () {},
-            ),
-
             // ── Saved Locations
             _buildSectionHeader(context, 'SAVED LOCATIONS'),
             _SettingsTile(
@@ -143,7 +101,7 @@ class _SettingsViewState extends State<SettingsView> {
                 Icons.add_circle_outline,
                 color: AppColors.grey400,
               ),
-              onTap: () {},
+              onTap: () => context.push('/home/search/home'),
             ),
             _SettingsTile(
               icon: Icons.work_outline,
@@ -154,29 +112,7 @@ class _SettingsViewState extends State<SettingsView> {
                 Icons.add_circle_outline,
                 color: AppColors.grey400,
               ),
-              onTap: () {},
-            ),
-
-            // ── Security & Legal
-            _buildSectionHeader(context, 'SECURITY & LEGAL'),
-            _SettingsTile(
-              icon: Icons.shield_outlined,
-              iconColor: AppColors.primary,
-              iconBg: const Color(0xFFFFEBEB),
-              title: 'Privacy Settings',
-              onTap: () {},
-            ),
-            _SettingsTile(
-              icon: Icons.description_outlined,
-              iconColor: Colors.blueGrey,
-              iconBg: AppColors.grey100,
-              title: 'Terms of Service',
-              trailing: Icon(
-                Icons.open_in_new,
-                color: AppColors.grey400,
-                size: 18,
-              ),
-              onTap: () {},
+              onTap: () => context.push('/home/search/work'),
             ),
 
             SizedBox(height: context.heightPct(32)),

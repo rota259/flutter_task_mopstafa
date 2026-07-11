@@ -147,7 +147,9 @@ class DriverRepo with RepositoryBase {
 
   /// PATCH /api/driver/balance/recharge { amount, method } — driver tops up
   /// their own platform balance through Paymob (or the mock gateway in dev).
-  /// `method: 'wallet'` normally comes back `status: 'pending'` with a
+  /// `method` is recorded for bookkeeping only — Paymob's Unified Checkout
+  /// page lets the driver pick card or wallet regardless. The real gateway
+  /// always comes back `status: 'pending'` with a
   /// [RechargeInitiateResult.paymentUrl] to open in a webview; only the mock
   /// gateway ever returns `status: 'completed'` synchronously.
   Future<RechargeInitiateResult> rechargeBalance({

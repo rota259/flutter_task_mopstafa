@@ -1,9 +1,6 @@
 class MapConstants {
   const MapConstants._();
 
-  static const String googleTileUrl =
-      'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
-  static const List<String> googleTileSubdomains = ['mt0', 'mt1', 'mt2', 'mt3'];
   static const String userAgentPackageName = 'com.za2zo2a.app';
   static const String nominatimUserAgent =
       'za2zo2a-map-feature/1.0 (contact: support@za2zo2a.app)';

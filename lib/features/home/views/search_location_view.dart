@@ -1,14 +1,18 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/network/api_error.dart';
+import '../../../../core/utils/debouncer.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/utils/search_session_token.dart';
+import '../../../injection_container.dart';
+import '../../map/data/repos/places_repo.dart';
+import '../../trip/data/repos/maps_repo.dart';
 import '../cubit/home_cubit.dart';
+import '../cubit/home_state.dart';
 
 class SearchLocationView extends StatefulWidget {
   final String locationType;
@@ -21,11 +25,13 @@ class SearchLocationView extends StatefulWidget {
 
 class _SearchLocationViewState extends State<SearchLocationView> {
   final _searchController = TextEditingController();
-  final _dio = Dio();
-  Timer? _debounce;
+  final _debouncer = Debouncer(delay: const Duration(milliseconds: 400));
+  final _sessionToken = SearchSessionToken();
 
-  List<Map<String, dynamic>> _results = [];
+  List<PlaceSuggestion> _results = [];
   bool _isLoading = false;
+  bool _isResolving = false;
+  bool _searchUnavailable = false;
 
   Future<void> _search(String query) async {
     if (query.trim().length < 2) {
@@ -33,66 +39,108 @@ class _SearchLocationViewState extends State<SearchLocationView> {
       return;
     }
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _searchUnavailable = false;
+    });
 
     try {
-      final res = await _dio.get(
-        'https://nominatim.openstreetmap.org/search',
-        queryParameters: {
-          'q': query,
-          'format': 'json',
-          'addressdetails': 1,
-          'limit': 15,
-          'countrycodes': 'eg',
-          'accept-language': 'ar,en',
-        },
-        options: Options(headers: {'User-Agent': 'Za2zo2a/1.0'}),
+      final near = context.read<HomeCubit>().state is HomeLoaded
+          ? (context.read<HomeCubit>().state as HomeLoaded).currentLocationCoords
+          : null;
+      final results = await sl<PlacesRepo>().autocomplete(
+        query,
+        _sessionToken.value,
+        near: near,
       );
-
       if (!mounted) return;
-      if (res.statusCode == 200 && res.data is List) {
-        setState(() {
-          _results = (res.data as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-          _isLoading = false;
-        });
-      }
+      setState(() {
+        _results = results;
+        _isLoading = false;
+      });
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _results = [];
+        _searchUnavailable = e.statusCode == 503;
+      });
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
   void _onChanged(String val) {
-    _debounce?.cancel();
     if (val.trim().length < 2) {
+      _debouncer.cancel();
       setState(() => _results = []);
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 400), () => _search(val));
+    _debouncer.run(() => _search(val));
   }
 
-  void _onSelected(Map<String, dynamic> place) {
-    final name = (place['display_name'] as String?) ?? '';
-    final lat = double.tryParse('${place['lat']}');
-    final lng = double.tryParse('${place['lon']}');
-    final coords = (lat != null && lng != null) ? LatLng(lat, lng) : null;
+  Future<void> _onSelected(PlaceSuggestion place) async {
+    setState(() => _isResolving = true);
+    try {
+      final details = await sl<PlacesRepo>().details(
+        place.placeId,
+        _sessionToken.value,
+      );
+      if (!mounted) return;
+
+      final name = details.address.isNotEmpty ? details.address : place.fullText;
+      final coords = details.coordinates;
+
+      final cubit = context.read<HomeCubit>();
+      if (widget.locationType == 'home') {
+        await cubit.saveHomeAddress(address: name, coords: coords);
+      } else if (widget.locationType == 'work') {
+        await cubit.saveWorkAddress(address: name, coords: coords);
+      } else {
+        cubit.selectDestination(name, coords: coords);
+      }
+      if (mounted) context.pop();
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() => _isResolving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } finally {
+      // Billing session ends with this Details call.
+      _sessionToken.next();
+    }
+  }
+
+  Future<void> _pickOnMap() async {
+    final picked = await context.push<LatLng>('/home/pick-on-map');
+    if (picked == null || !mounted) return;
+
+    String address = 'Pinned location';
+    try {
+      final geo = await sl<MapsRepo>().reverseGeocode(picked);
+      if (geo.address != null && geo.address!.isNotEmpty) {
+        address = geo.address!;
+      }
+    } on ApiError {
+      // keep fallback label
+    }
+    if (!mounted) return;
 
     final cubit = context.read<HomeCubit>();
     if (widget.locationType == 'home') {
-      cubit.saveHomeAddress(name);
+      await cubit.saveHomeAddress(address: address, coords: picked);
     } else if (widget.locationType == 'work') {
-      cubit.saveWorkAddress(name);
+      await cubit.saveWorkAddress(address: address, coords: picked);
     } else {
-      cubit.selectDestination(name, coords: coords);
+      cubit.selectDestination(address, coords: picked);
     }
-    context.pop();
+    if (mounted) context.pop();
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _debouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -112,133 +160,125 @@ class _SearchLocationViewState extends State<SearchLocationView> {
           onPressed: () => context.pop(),
         ),
       ),
-      body: Column(
+      body: Stack(
         children: [
-          Padding(
-            padding: EdgeInsets.all(context.widthPct(16)),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _onChanged,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: 'Search places in Egypt…',
-                prefixIcon: Icon(Icons.search, color: AppColors.textSecondary),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _results = []);
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: AppColors.grey100,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(context.widthPct(12)),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ),
-
-          // Pick on map button
-          if (widget.locationType == 'destination')
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: context.widthPct(16)),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                  child: Icon(Icons.map_outlined, color: AppColors.primary),
-                ),
-                title: Text('Pick on map',
-                    style: AppTextStyles.bodyLarge(context)
-                        .copyWith(fontWeight: FontWeight.bold)),
-                subtitle: Text('Tap to choose a location on the map',
-                    style: AppTextStyles.bodySmall(context)),
-                onTap: () async {
-                  final result = await context.push<LatLng>('/home/pick-on-map');
-                  if (result != null && mounted) {
-                    context.read<HomeCubit>().selectDestination(
-                      '${result.latitude.toStringAsFixed(4)}, ${result.longitude.toStringAsFixed(4)}',
-                      coords: result,
-                    );
-                    context.pop();
-                  }
-                },
-              ),
-            ),
-
-          if (_isLoading) LinearProgressIndicator(color: AppColors.primary),
-
-          Expanded(
-            child: _results.isEmpty && !_isLoading
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Search for a city, street, or landmark in Egypt.',
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.bodyMedium(context)
-                            .copyWith(color: AppColors.grey500),
-                      ),
+          Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.all(context.widthPct(16)),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: _onChanged,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: 'Search places in Egypt…',
+                    prefixIcon:
+                        Icon(Icons.search, color: AppColors.textSecondary),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _results = []);
+                            },
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: AppColors.grey100,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(context.widthPct(12)),
+                      borderSide: BorderSide.none,
                     ),
-                  )
-                : ListView.builder(
-                    itemCount: _results.length,
-                    itemBuilder: (context, i) {
-                      final place = _results[i];
-                      final fullName =
-                          (place['display_name'] as String?) ?? 'Unknown';
-                      final parts = fullName.split(',');
-                      final mainName = parts.first.trim();
-                      final sub = parts.length > 1
-                          ? parts.sublist(1).join(',').trim()
-                          : '';
-                      final type = (place['type'] as String?) ?? '';
+                  ),
+                ),
+              ),
 
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.grey200,
-                          child: Icon(
-                            _iconForType(type),
-                            color: AppColors.textSecondary,
+              // Pick on map button — available for destination, home and work.
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: context.widthPct(16)),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                    child: Icon(Icons.map_outlined, color: AppColors.primary),
+                  ),
+                  title: Text('Pick on map',
+                      style: AppTextStyles.bodyLarge(context)
+                          .copyWith(fontWeight: FontWeight.bold)),
+                  subtitle: Text('Tap to choose a location on the map',
+                      style: AppTextStyles.bodySmall(context)),
+                  onTap: _pickOnMap,
+                ),
+              ),
+
+              if (_isLoading) LinearProgressIndicator(color: AppColors.primary),
+
+              Expanded(
+                child: _searchUnavailable
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'Search is temporarily unavailable. Please try again shortly.',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.bodyMedium(context)
+                                .copyWith(color: AppColors.grey500),
                           ),
                         ),
-                        title: Text(mainName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.bodyLarge(context)
-                                .copyWith(fontWeight: FontWeight.bold)),
-                        subtitle: Text(sub,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.bodySmall(context)),
-                        onTap: () => _onSelected(place),
-                      );
-                    },
-                  ),
+                      )
+                    : _results.isEmpty && !_isLoading
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                'Search for a city, street, or landmark in Egypt.',
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.bodyMedium(context)
+                                    .copyWith(color: AppColors.grey500),
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: _results.length,
+                            itemBuilder: (context, i) {
+                              final place = _results[i];
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor: AppColors.grey200,
+                                  child: Icon(
+                                    Icons.location_on,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                title: Text(
+                                  place.mainText.isNotEmpty
+                                      ? place.mainText
+                                      : place.fullText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.bodyLarge(context)
+                                      .copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                subtitle: Text(
+                                  place.secondaryText,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.bodySmall(context),
+                                ),
+                                onTap: () => _onSelected(place),
+                              );
+                            },
+                          ),
+              ),
+            ],
           ),
+          if (_isResolving)
+            Container(
+              color: Colors.black26,
+              child: const Center(child: CircularProgressIndicator()),
+            ),
         ],
       ),
     );
-  }
-
-  IconData _iconForType(String type) {
-    switch (type) {
-      case 'city':
-      case 'town':
-      case 'village':
-        return Icons.location_city;
-      case 'road':
-      case 'street':
-        return Icons.add_road;
-      case 'suburb':
-      case 'neighbourhood':
-        return Icons.apartment;
-      default:
-        return Icons.location_on;
-    }
   }
 }

@@ -15,11 +15,13 @@ import 'features/home/domain/repositories/places_repository.dart';
 import 'features/home/domain/usecases/get_user_location_usecase.dart';
 import 'features/home/domain/usecases/search_places_usecase.dart';
 import 'features/home/cubit/home_cubit.dart';
-import 'features/safety/cubit/safety_cubit.dart';
+import 'features/map/data/repos/places_repo.dart';
+import 'features/profile/data/profile_repo.dart';
 import 'features/safety/data/repos/emergency_contacts_repo.dart';
 import 'features/trip/data/repos/maps_repo.dart';
 import 'features/trip/data/repos/trip_repo.dart';
 import 'features/trips/data/repos/trips_repo.dart';
+import 'features/wallet/data/wallet_repo.dart';
 
 final sl = GetIt.instance;
 
@@ -40,6 +42,9 @@ Future<void> init() async {
 
   // ── Backend trip / map / driver repos (real HTTP) ─────────────────────────
   sl.registerLazySingleton<MapsRepo>(() => MapsRepo(sl<DioClient>()));
+  sl.registerLazySingleton<PlacesRepo>(() => PlacesRepo(sl<DioClient>()));
+  sl.registerLazySingleton<ProfileRepo>(() => ProfileRepo(sl<DioClient>()));
+  sl.registerLazySingleton<WalletRepo>(() => WalletRepo(sl<DioClient>()));
   sl.registerLazySingleton<TripRepo>(() => TripRepo(sl<DioClient>()));
   sl.registerLazySingleton<DriverRepo>(() => DriverRepo(sl<DioClient>()));
   sl.registerLazySingleton<TripsRepo>(() => TripsRepo(sl<DioClient>()));
@@ -71,8 +76,7 @@ Future<void> init() async {
   );
 
   // ── Cubits ────────────────────────────────────────────────────────────────
-  sl.registerFactory(() => HomeCubit());
-  sl.registerFactory(() => SafetyCubit(sl<EmergencyContactsRepo>()));
+  sl.registerFactory(() => HomeCubit(sl<MapsRepo>()));
 
   // Warm the in-memory token cache so the interceptor can attach it.
   await sl<SessionManager>().bootstrap();

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../injection_container.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/cubit/auth_state.dart';
-import '../cubit/profile_cubit.dart';
-import '../cubit/profile_state.dart';
+import '../data/profile_repo.dart';
+import 'widgets/rider_avatar.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});
@@ -19,24 +20,28 @@ class ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<ProfileView> {
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
+  bool _isUploadingPhoto = false;
 
   Future<void> _pickImage(BuildContext context) async {
+    if (_isUploadingPhoto) return;
     final picker = ImagePicker();
     final image = await picker.pickImage(source: ImageSource.gallery);
-    if (image != null && context.mounted) {
-      context.read<ProfileCubit>().updateProfilePicture(image.path);
-    }
-  }
+    if (image == null || !context.mounted) return;
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
-    super.dispose();
+    setState(() => _isUploadingPhoto = true);
+    try {
+      final updatedUser =
+          await sl<ProfileRepo>().uploadProfilePhoto(image.path);
+      if (!mounted) return;
+      context.read<AuthCubit>().setUser(updatedUser);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not upload photo: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isUploadingPhoto = false);
+    }
   }
 
   @override
@@ -55,27 +60,17 @@ class _ProfileViewState extends State<ProfileView> {
         actions: [
           IconButton(
             icon: Icon(Icons.edit, color: AppColors.primary),
-            onPressed: () {
-              // Push into edit mode
-            },
+            onPressed: () => context.push('/profile/edit'),
           ),
         ],
       ),
-      body: BlocConsumer<ProfileCubit, ProfileState>(
-        listener: (context, state) {},
+      body: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, state) {
-          final name = state is ProfileLoaded ? state.name : 'User';
-          final email = state is ProfileLoaded ? state.email : '';
-          final phone = state is ProfileLoaded ? state.phone : '';
-          final imagePath = state is ProfileLoaded
-              ? state.profileImagePath
-              : null;
-
-          if (state is ProfileLoaded) {
-            _nameController.text = name;
-            _emailController.text = email;
-            _phoneController.text = phone;
-          }
+          final user = state is Authenticated ? state.user : null;
+          final name = user?.name ?? 'User';
+          final email = user?.email ?? '';
+          final phone = user?.phone ?? '';
+          final rating = user?.rating ?? 5.0;
 
           return SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -92,71 +87,34 @@ class _ProfileViewState extends State<ProfileView> {
                   ),
                   child: Column(
                     children: [
-                      // Avatar with PRO badge + camera
                       GestureDetector(
                         onTap: () => _pickImage(context),
                         child: Stack(
                           clipBehavior: Clip.none,
                           alignment: Alignment.bottomCenter,
                           children: [
-                            // Outer red ring
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.primary,
-                                  width: 3,
-                                ),
-                              ),
-                              child: CircleAvatar(
-                                radius: context.widthPct(46),
-                                backgroundColor: AppColors.grey200,
-                                backgroundImage: imagePath != null
-                                    ? FileImage(File(imagePath))
-                                    : null,
-                                child: imagePath == null
-                                    ? Icon(
-                                        Icons.person,
-                                        size: context.widthPct(46),
-                                        color: AppColors.grey500,
-                                      )
-                                    : null,
-                              ),
+                            RiderAvatar(
+                              photoUrl: user?.photoUrl,
+                              radius: context.widthPct(46),
+                              isLoading: _isUploadingPhoto,
                             ),
-                            // PRO badge
                             Positioned(
                               bottom: -context.heightPct(2),
+                              right: -context.widthPct(4),
                               child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: context.widthPct(10),
-                                  vertical: context.heightPct(4),
-                                ),
+                                padding: EdgeInsets.all(context.widthPct(6)),
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(
-                                    context.widthPct(20),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
                                   ),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'PRO',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: context.fontPct(10),
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.8,
-                                      ),
-                                    ),
-                                    SizedBox(width: context.widthPct(4)),
-                                    Icon(
-                                      Icons.verified,
-                                      color: Colors.white,
-                                      size: context.fontPct(10),
-                                    ),
-                                  ],
+                                child: Icon(
+                                  Icons.camera_alt,
+                                  color: Colors.white,
+                                  size: context.fontPct(14),
                                 ),
                               ),
                             ),
@@ -165,7 +123,6 @@ class _ProfileViewState extends State<ProfileView> {
                       ),
                       SizedBox(height: context.heightPct(20)),
 
-                      // Name
                       Text(
                         name,
                         style: AppTextStyles.h2(
@@ -174,31 +131,23 @@ class _ProfileViewState extends State<ProfileView> {
                       ),
                       SizedBox(height: context.heightPct(6)),
 
-                      // Star Rating — real from backend
-                      Builder(builder: (context) {
-                        final auth = context.watch<AuthCubit>().state;
-                        final user = auth is Authenticated ? auth.user : null;
-                        final rating = user?.rating ?? 5.0;
-                        return Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.star,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.star,
+                              color: AppColors.warning,
+                              size: context.fontPct(16)),
+                          SizedBox(width: context.widthPct(4)),
+                          Text(
+                            rating.toStringAsFixed(1),
+                            style: AppTextStyles.bodyMedium(context).copyWith(
                                 color: AppColors.warning,
-                                size: context.fontPct(16)),
-                            SizedBox(width: context.widthPct(4)),
-                            Text(
-                              rating.toStringAsFixed(1),
-                              style: AppTextStyles.bodyMedium(context).copyWith(
-                                  color: AppColors.warning,
-                                  fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        );
-                      }),
+                                fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
                       SizedBox(height: context.heightPct(4)),
 
-                      // Member since — from createdAt if available
-                      // NEEDS BACKEND: createdAt isn't returned in /me yet
                       Text(
                         'Za2zo2a Rider',
                         style: AppTextStyles.bodySmall(context)
@@ -211,36 +160,31 @@ class _ProfileViewState extends State<ProfileView> {
                 SizedBox(height: context.heightPct(16)),
 
                 // ───── STATS ROW ─────
-                Builder(builder: (context) {
-                  final auth = context.watch<AuthCubit>().state;
-                  final user = auth is Authenticated ? auth.user : null;
-                  return Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.widthPct(20),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _StatCard(
-                            icon: Icons.directions_car,
-                            label: 'TOTAL TRIPS',
-                            value: '${user?.totalTrips ?? 0}',
-                            unit: '',
-                          ),
+                Padding(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: context.widthPct(20)),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.directions_car,
+                          label: 'TOTAL TRIPS',
+                          value: '${user?.totalTrips ?? 0}',
+                          unit: '',
                         ),
-                        SizedBox(width: context.widthPct(16)),
-                        Expanded(
-                          child: _StatCard(
-                            icon: Icons.star,
-                            label: 'RATING',
-                            value: (user?.rating ?? 5.0).toStringAsFixed(1),
-                            unit: '★',
-                          ),
+                      ),
+                      SizedBox(width: context.widthPct(16)),
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.star,
+                          label: 'RATING',
+                          value: rating.toStringAsFixed(1),
+                          unit: '★',
                         ),
-                      ],
-                    ),
-                  );
-                }),
+                      ),
+                    ],
+                  ),
+                ),
 
                 SizedBox(height: context.heightPct(28)),
 
@@ -260,7 +204,6 @@ class _ProfileViewState extends State<ProfileView> {
                 ),
                 SizedBox(height: context.heightPct(12)),
 
-                // Info Cards
                 Container(
                   margin: EdgeInsets.symmetric(
                     horizontal: context.widthPct(20),
@@ -277,7 +220,7 @@ class _ProfileViewState extends State<ProfileView> {
                         value: name,
                         showDivider: true,
                         showCheck: false,
-                        onTap: () {},
+                        onTap: () => context.push('/profile/edit'),
                       ),
                       _InfoRow(
                         icon: Icons.mail_outline,
@@ -285,7 +228,7 @@ class _ProfileViewState extends State<ProfileView> {
                         value: email,
                         showDivider: true,
                         showCheck: true,
-                        onTap: () {},
+                        onTap: () => context.push('/profile/edit'),
                       ),
                       _InfoRow(
                         icon: Icons.phone_outlined,
@@ -293,66 +236,9 @@ class _ProfileViewState extends State<ProfileView> {
                         value: phone,
                         showDivider: false,
                         showCheck: true,
-                        onTap: () {},
+                        onTap: () => context.push('/profile/edit'),
                       ),
                     ],
-                  ),
-                ),
-
-                SizedBox(height: context.heightPct(16)),
-
-                // ───── PAYMENT METHODS ─────
-                GestureDetector(
-                  onTap: () => context.push('/home/payment'),
-                  child: Container(
-                    margin: EdgeInsets.symmetric(
-                      horizontal: context.widthPct(20),
-                    ),
-                    padding: EdgeInsets.all(context.widthPct(20)),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(context.widthPct(16)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: EdgeInsets.all(context.widthPct(12)),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.credit_card,
-                            color: Colors.white,
-                            size: context.widthPct(22),
-                          ),
-                        ),
-                        SizedBox(width: context.widthPct(16)),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Payment Methods',
-                                style: AppTextStyles.bodyLarge(
-                                  context,
-                                ).copyWith(fontWeight: FontWeight.bold),
-                              ),
-                              Text(
-                                'Default: Visa ending in 4242',
-                                style: AppTextStyles.bodySmall(
-                                  context,
-                                ).copyWith(color: AppColors.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
                   ),
                 ),
 

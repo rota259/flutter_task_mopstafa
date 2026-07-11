@@ -5,8 +5,13 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'package:url_launcher/url_launcher_string.dart';
+import 'package:vector_map_tiles/vector_map_tiles.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/constants/map_tile_config.dart';
+import '../../../../core/services/map_style_provider.dart';
 import '../../data/models/trip_models.dart';
 import 'trip_tracking_cubit.dart';
 import 'trip_tracking_state.dart';
@@ -26,11 +31,13 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
   final _commentController = TextEditingController();
   int _rating = 5;
   String? _lastFitKey;
+  late final Future<Style> _styleFuture;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _styleFuture = MapStyleProvider.load();
   }
 
   @override
@@ -122,37 +129,61 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
     final center = origin ?? dest ?? const LatLng(30.0444, 31.2357);
     final line = _routeLine(state);
 
-    return FlutterMap(
-      mapController: _mapController,
-      options: MapOptions(
-        initialCenter: center,
-        initialZoom: AppConstants.initialMapZoom,
-        minZoom: AppConstants.minZoom,
-        maxZoom: AppConstants.maxZoom,
-      ),
-      children: [
-        TileLayer(
-          urlTemplate: AppConstants.osmTileUrl,
-          subdomains: AppConstants.tileSubdomains,
-          userAgentPackageName: AppConstants.tileUserAgentPackageName,
-        ),
-        if (line.length >= 2)
-          PolylineLayer(
-            polylines: [
-              Polyline(points: line, strokeWidth: 4, color: AppColors.primary),
-            ],
+    return FutureBuilder<Style>(
+      future: _styleFuture,
+      builder: (context, snapshot) {
+        final style = snapshot.data;
+        return FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            initialCenter: center,
+            initialZoom: AppConstants.initialMapZoom,
+            minZoom: AppConstants.minZoom,
+            maxZoom: AppConstants.maxZoom,
           ),
-        MarkerLayer(
-          markers: [
-            if (origin != null)
-              _marker(origin, Icons.my_location, AppColors.primary),
-            if (dest != null)
-              _marker(dest, Icons.location_on, AppColors.darkRed),
-            if (driverLoc != null)
-              _marker(driverLoc, Icons.local_taxi, AppColors.secondary),
+          children: [
+            if (style != null)
+              VectorTileLayer(
+                tileProviders: style.providers,
+                theme: style.theme,
+                sprites: style.sprites,
+                layerMode: VectorTileLayerMode.vector,
+              )
+            else
+              ColoredBox(color: AppColors.grey100),
+            if (line.length >= 2)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                      points: line, strokeWidth: 4, color: AppColors.primary),
+                ],
+              ),
+            MarkerLayer(
+              markers: [
+                if (origin != null)
+                  _marker(origin, Icons.my_location, AppColors.primary),
+                if (dest != null)
+                  _marker(dest, Icons.location_on, AppColors.darkRed),
+                if (driverLoc != null)
+                  _marker(driverLoc, Icons.local_taxi, AppColors.secondary),
+              ],
+            ),
+            RichAttributionWidget(
+              attributions: [
+                TextSourceAttribution(
+                  MapTileConfig.mapTilerAttribution,
+                  onTap: () =>
+                      launchUrlString(MapTileConfig.mapTilerAttributionUrl),
+                ),
+                TextSourceAttribution(
+                  MapTileConfig.osmAttribution,
+                  onTap: () => launchUrlString(MapTileConfig.osmAttributionUrl),
+                ),
+              ],
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 

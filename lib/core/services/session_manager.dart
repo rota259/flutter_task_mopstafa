@@ -17,6 +17,7 @@ class SessionManager {
   static const _kOnlineTracking = 'driver_online_tracking';
   static const _kActiveAccount = 'active_account'; // 'driver' or 'rider'
   static const _kIsOnline = 'driver_is_online';
+  static const _kDarkMode = 'dark_mode_enabled';
 
   final FlutterSecureStorage _storage;
 
@@ -145,6 +146,16 @@ class SessionManager {
 
   Future<bool> readOnlineState() async {
     final raw = await _storage.read(key: _kIsOnline);
+    return raw == 'true';
+  }
+
+  // ── Dark mode preference (device-local, no backend field exists) ─────
+  Future<void> saveDarkMode(bool isDark) async {
+    await _storage.write(key: _kDarkMode, value: isDark ? 'true' : 'false');
+  }
+
+  Future<bool> readDarkMode() async {
+    final raw = await _storage.read(key: _kDarkMode);
     return raw == 'true';
   }
 

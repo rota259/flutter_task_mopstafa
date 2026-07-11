@@ -26,7 +26,7 @@ class MapTabletLayout extends StatelessWidget {
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
   final VoidCallback onTripAction;
-  final void Function(MapPosition position, bool hasGesture) onPositionChanged;
+  final void Function(MapCamera camera, bool hasGesture) onPositionChanged;
 
   const MapTabletLayout({
     super.key,

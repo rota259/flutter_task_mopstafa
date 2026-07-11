@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-/// Hosts the Paymob wallet payment page (OTP/PIN entry) in-app. There is no
-/// custom Paymob "redirect URL" configured for this integration, so we can't
-/// reliably detect completion from the webview's navigation alone — the
-/// driver taps "I've completed payment" (or the back button) to close it,
-/// and the caller polls DriverRepo.getRechargeStatus() afterwards to learn
-/// the real outcome.
+/// Hosts Paymob's Unified Checkout page (card + wallet) in-app. The backend
+/// sets a `redirection_url` that Paymob sends the browser to once the
+/// checkout page itself considers the payment done, but that's just a
+/// cosmetic landing page — we still can't reliably detect completion from
+/// webview navigation alone, so the driver taps "I've completed payment"
+/// (or the back button) to close it, and the caller polls
+/// DriverRepo.getRechargeStatus() afterwards to learn the real outcome.
 class PaymobWebviewScreen extends StatefulWidget {
   final String paymentUrl;
 

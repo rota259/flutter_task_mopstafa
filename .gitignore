@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Real API keys — never commit. Copy api_keys.example.dart to api_keys.dart
+# and fill in real values; api_keys.dart is gitignored.
+lib/core/constants/api_keys.dart

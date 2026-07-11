@@ -113,4 +113,12 @@ class AuthCubit extends Cubit<AuthState> {
     await _repo.logout();
     emit(const Unauthenticated());
   }
+
+  /// Refreshes the cached user after a profile edit or photo upload — every
+  /// screen watching [AuthCubit] (profile, settings, drawer) picks up the
+  /// change immediately, without a full re-login.
+  Future<void> setUser(UserModel user) async {
+    await _session.saveUser(user.toJson());
+    emit(Authenticated(user));
+  }
 }

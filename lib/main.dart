@@ -15,15 +15,12 @@ import 'injection_container.dart' as di;
 import 'injection_container.dart';
 
 import 'features/auth/cubit/auth_cubit.dart';
-import 'features/auth/cubit/auth_state.dart';
 import 'features/auth/data/repos/auth_repo.dart';
 import 'core/services/session_manager.dart';
 
 import 'features/home/cubit/home_cubit.dart';
 import 'features/trips/data/repos/trips_repo.dart';
 import 'features/trips/cubit/trips_cubit.dart';
-import 'features/profile/cubit/profile_cubit.dart';
-import 'features/payment/cubit/payment_cubit.dart';
 
 import 'features/driver/driver_earnings/data/repos/driver_earnings_repo.dart';
 import 'features/driver/driver_earnings/cubit/driver_earnings_cubit.dart';
@@ -71,7 +68,7 @@ Future<void> _healthCheck() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key}); 
 
   @override
   Widget build(BuildContext context) {
@@ -82,23 +79,11 @@ class MyApp extends StatelessWidget {
               AuthCubit(sl<AuthRepo>(), sl<SessionManager>())
                 ..tryRestoreSession(),
         ),
-        BlocProvider<HomeCubit>(create: (_) => HomeCubit()),
+        BlocProvider<HomeCubit>(create: (_) => sl<HomeCubit>()),
         BlocProvider<TripsCubit>(create: (_) => TripsCubit(sl<TripsRepo>())),
-        BlocProvider<ProfileCubit>(
-          create: (ctx) {
-            final cubit = ProfileCubit();
-            final authCubit = ctx.read<AuthCubit>();
-            if (authCubit.state is Authenticated) {
-              cubit.loadFromAuth(authCubit);
-            }
-            authCubit.stream.listen((state) {
-              if (state is Authenticated) cubit.loadFromAuth(authCubit);
-            });
-            return cubit;
-          },
+        BlocProvider<ThemeCubit>(
+          create: (_) => ThemeCubit(sl<SessionManager>())..hydrate(),
         ),
-        BlocProvider<PaymentCubit>(create: (_) => PaymentCubit()),
-        BlocProvider<ThemeCubit>(create: (_) => ThemeCubit()),
         BlocProvider<DriverEarningsCubit>(
           create: (_) => DriverEarningsCubit(sl<DriverEarningsRepo>()),
         ),

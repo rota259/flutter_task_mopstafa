@@ -4,6 +4,7 @@ class ApiEndpoints {
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
     defaultValue: 'http://192.168.1.2:3000',
+
   );
 
   // ── Auth ────────────────────────────────────────────────────────────────
@@ -12,10 +13,29 @@ class ApiEndpoints {
   static const String me = '/api/auth/me';
   static const String deleteAccount = '/api/auth/delete-account';
 
+  // ── User (profile, saved locations) ────────────────────────────────────
+  static const String usersMe = '/api/users/me';
+  static const String savedLocations = '/api/users/me/saved-locations';
+  static String savedLocation(String label) =>
+      '/api/users/me/saved-locations/$label';
+
+  // ── Wallet (rider) ──────────────────────────────────────────────────────
+  static const String wallet = '/api/wallet';
+  static const String walletTransactions = '/api/wallet/transactions';
+  static const String walletRecharge = '/api/wallet/recharge';
+  static String walletRechargeStatus(String transactionId) =>
+      '/api/wallet/recharge/$transactionId/status';
+  static const String walletCards = '/api/wallet/cards';
+  static String walletCard(String cardId) => '/api/wallet/cards/$cardId';
+  static String walletCardDefault(String cardId) =>
+      '/api/wallet/cards/$cardId/default';
+
   // ── Map ─────────────────────────────────────────────────────────────────
   static const String geocode = '/api/map/geocode';
   static const String reverseGeocode = '/api/map/reverse-geocode';
   static const String route = '/api/map/route';
+  static const String placesAutocomplete = '/api/map/places/autocomplete';
+  static const String placeDetails = '/api/map/places/details';
 
   // ── Trips ───────────────────────────────────────────────────────────────
   static const String trips = '/api/trips';

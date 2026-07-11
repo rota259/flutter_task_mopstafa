@@ -6,8 +6,11 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/network/api_error.dart';
+import '../../../../core/utils/search_session_token.dart';
 import '../../data/models/route_model.dart';
 import '../../data/models/search_result_model.dart';
+import '../../data/repos/places_repo.dart';
 import '../../domain/usecases/get_user_location_use_case.dart';
 import '../../map_constants.dart';
 import 'map_state.dart';
@@ -16,6 +19,11 @@ class MapCubit extends Cubit<MapState> {
   final GetUserLocationUseCase _getUserLocationUseCase;
   final http.Client _httpClient;
   final bool _ownsHttpClient;
+  // Optional: when provided, search uses the backend's Google Places proxy
+  // instead of raw client-side Nominatim. Left null for callers (e.g. the
+  // driver map) that haven't opted into it, so their behavior is unchanged.
+  final PlacesRepo? _placesRepo;
+  final SearchSessionToken _sessionToken = SearchSessionToken();
   final StreamController<LatLng> _cameraMoveController =
       StreamController<LatLng>.broadcast();
   final Distance _distance = const Distance();
@@ -31,9 +39,11 @@ class MapCubit extends Cubit<MapState> {
   MapCubit({
     required GetUserLocationUseCase getUserLocationUseCase,
     http.Client? httpClient,
+    PlacesRepo? placesRepo,
   }) : _getUserLocationUseCase = getUserLocationUseCase,
        _httpClient = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null,
+       _placesRepo = placesRepo,
        super(const MapInitial());
 
   Stream<LatLng> get cameraMoveStream => _cameraMoveController.stream;
@@ -107,6 +117,67 @@ class MapCubit extends Cubit<MapState> {
 
     emit(const MapSearching());
 
+    final placesRepo = _placesRepo;
+    if (placesRepo != null) {
+      return _searchPlacesViaGoogle(placesRepo, normalizedQuery);
+    }
+    return _searchPlacesViaNominatim(normalizedQuery);
+  }
+
+  /// Google Places Autocomplete (New), proxied through the backend so the
+  /// API key never reaches the client. Biased to the rider's current
+  /// location when known.
+  Future<List<SearchResultModel>> _searchPlacesViaGoogle(
+    PlacesRepo placesRepo,
+    String query,
+  ) async {
+    try {
+      final suggestions = await placesRepo.autocomplete(
+        query,
+        _sessionToken.value,
+        near: _lastLoadedState?.userLocation,
+      );
+
+      // Autocomplete predictions carry no coordinates yet (resolved lazily
+      // via Details when one is selected) — lat/lon stay 0 until then.
+      _searchResults = suggestions
+          .map(
+            (s) => SearchResultModel(
+              displayName: s.fullText.isNotEmpty ? s.fullText : s.mainText,
+              lat: 0,
+              lon: 0,
+              placeId: s.placeId,
+            ),
+          )
+          .toList(growable: false);
+
+      _lastLocationFailureType = null;
+      emit(MapSearchResults(_searchResults));
+      return _searchResults;
+    } on ApiError catch (e) {
+      _searchResults = const [];
+      emit(const MapSearchResults([]));
+      // 503 = GOOGLE_PLACES_API_KEY not configured yet on the backend.
+      _emitNonLocationError(
+        e.statusCode == 503
+            ? 'Search is temporarily unavailable.'
+            : MapConstants.searchUnavailableMessage,
+      );
+      return _searchResults;
+    } catch (_) {
+      _searchResults = const [];
+      emit(const MapSearchResults([]));
+      _emitNonLocationError(MapConstants.searchUnavailableMessage);
+      return _searchResults;
+    }
+  }
+
+  /// Legacy path (raw client-side Nominatim) — kept only for callers that
+  /// don't pass a [PlacesRepo] (currently: the driver map), so their
+  /// behavior is unchanged.
+  Future<List<SearchResultModel>> _searchPlacesViaNominatim(
+    String normalizedQuery,
+  ) async {
     try {
       final uri =
           Uri.https(MapConstants.nominatimHost, MapConstants.nominatimPath, {
@@ -158,10 +229,40 @@ class MapCubit extends Cubit<MapState> {
       return;
     }
 
-    _selectedDestinationResult = place;
+    // Google Places Autocomplete predictions carry no coordinates — resolve
+    // them now via Details before proceeding. Nominatim results (legacy path,
+    // driver map) already have real lat/lon and skip this round trip.
+    var resolved = place;
+    final placesRepo = _placesRepo;
+    if (placesRepo != null && place.lat == 0 && place.lon == 0) {
+      emit(const MapRouteFetching());
+      try {
+        final details = await placesRepo.details(
+          place.placeId,
+          _sessionToken.value,
+        );
+        resolved = SearchResultModel(
+          displayName: details.address.isNotEmpty
+              ? details.address
+              : place.displayName,
+          lat: details.coordinates.latitude,
+          lon: details.coordinates.longitude,
+          placeId: place.placeId,
+        );
+      } catch (_) {
+        _emitNonLocationError(MapConstants.searchUnavailableMessage);
+        return;
+      } finally {
+        // Billing session ends with this Details call — the next search
+        // starts a fresh one.
+        _sessionToken.next();
+      }
+    }
+
+    _selectedDestinationResult = resolved;
     _searchResults = const [];
     final updatedState = currentState.copyWith(
-      destination: place.coordinates,
+      destination: resolved.coordinates,
       routePoints: const [],
       distanceText: null,
       durationText: null,
@@ -170,7 +271,7 @@ class MapCubit extends Cubit<MapState> {
 
     _lastLoadedState = updatedState;
     emit(updatedState);
-    await fetchRoute(updatedState.userLocation, place.coordinates);
+    await fetchRoute(updatedState.userLocation, resolved.coordinates);
   }
 
   Future<void> fetchRoute(LatLng origin, LatLng destination) async {

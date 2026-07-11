@@ -39,12 +39,16 @@ class MapViewContent extends StatefulWidget {
   State<MapViewContent> createState() => _MapViewContentState();
 }
 
-class _MapViewContentState extends State<MapViewContent> {
+class _MapViewContentState extends State<MapViewContent>
+    with SingleTickerProviderStateMixin {
   late final MapController _mapController;
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
+  late final AnimationController _cameraAnimationController;
   StreamSubscription<dynamic>? _cameraMoveSubscription;
   LatLng? _currentCenter;
+  LatLng? _animStart;
+  LatLng? _animEnd;
   double _currentZoom = MapConstants.initialZoom;
   String? _lastFittedDestinationKey;
   bool _isShowingDialog = false;
@@ -60,6 +64,11 @@ class _MapViewContentState extends State<MapViewContent> {
     _mapController = MapController();
     _searchController = TextEditingController();
     _searchFocusNode = FocusNode();
+    // Smoothly glides the camera between GPS fixes instead of snapping —
+    // this is the main visible "jumpy map" fix.
+    _cameraAnimationController =
+        AnimationController(vsync: this, duration: const Duration(milliseconds: 350))
+          ..addListener(_onCameraAnimationTick);
 
     _cameraMoveSubscription = context.read<MapCubit>().cameraMoveStream.listen((
       target,
@@ -68,20 +77,45 @@ class _MapViewContentState extends State<MapViewContent> {
         return;
       }
 
-      _currentCenter = target;
-
-      // ✅ FIX: Wait for the map widget to be fully built before calling move()
+      // ✅ FIX: Wait for the map widget to be fully built before animating.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _mapController.move(target, _currentZoom);
+        _animateCameraTo(target);
       });
     });
+  }
+
+  void _animateCameraTo(LatLng target) {
+    final start = _currentCenter ?? target;
+    _currentCenter = target;
+    if (start == target) return;
+    _animStart = start;
+    _animEnd = target;
+    _cameraAnimationController
+      ..stop()
+      ..reset()
+      ..forward();
+  }
+
+  void _onCameraAnimationTick() {
+    final start = _animStart;
+    final end = _animEnd;
+    if (start == null || end == null || !mounted) return;
+    final t = Curves.easeInOutCubic.transform(_cameraAnimationController.value);
+    _mapController.move(
+      LatLng(
+        start.latitude + (end.latitude - start.latitude) * t,
+        start.longitude + (end.longitude - start.longitude) * t,
+      ),
+      _currentZoom,
+    );
   }
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
     _cameraMoveSubscription?.cancel();
+    _cameraAnimationController.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -145,9 +179,9 @@ class _MapViewContentState extends State<MapViewContent> {
     cubit.startTrip();
   }
 
-  void _handlePositionChanged(MapPosition position, bool hasGesture) {
-    _currentCenter = position.center ?? _currentCenter;
-    _currentZoom = position.zoom ?? _currentZoom;
+  void _handlePositionChanged(MapCamera camera, bool hasGesture) {
+    _currentCenter = camera.center;
+    _currentZoom = camera.zoom;
 
     final cubit = context.read<MapCubit>();
     final loadedState = cubit.lastLoadedState;

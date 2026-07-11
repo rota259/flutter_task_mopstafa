@@ -17,13 +17,27 @@ class ApiError implements Exception {
   /// so the UI can show a "no connection" affordance with retry.
   final bool isNetwork;
 
-  const ApiError(this.message, {this.statusCode, this.isNetwork = false});
+  /// Raw response body (when there is one), so callers can pull structured
+  /// fields the message string doesn't carry — e.g. `data['balance']` on a
+  /// 402 balance-blocked response.
+  final dynamic data;
+
+  const ApiError(
+    this.message, {
+    this.statusCode,
+    this.isNetwork = false,
+    this.data,
+  });
 
   bool get isUnauthorized => statusCode == 401;
 
   /// 409/422/400 — used by driver accept to detect "trip already taken".
   bool get isConflict =>
       statusCode == 409 || statusCode == 422 || statusCode == 400;
+
+  /// 402 — rider's wallet balance is negative; new trip requests are blocked
+  /// until they recharge. See `requestTrip` in the backend `tripController`.
+  bool get isBalanceBlocked => statusCode == 402;
 
   factory ApiError.network([String? message]) => ApiError(
     message ?? 'No connection. Check your internet and try again.',
@@ -50,6 +64,7 @@ class ApiError implements Exception {
           _extractMessage(data) ?? _defaultForStatus(status),
           statusCode: status,
           isNetwork: e.type == DioExceptionType.unknown && e.response == null,
+          data: data,
         );
     }
   }
@@ -82,6 +97,8 @@ class ApiError implements Exception {
         return 'Invalid request. Please check your input.';
       case 401:
         return 'Your session has expired. Please log in again.';
+      case 402:
+        return 'Your wallet balance is negative. Recharge to continue.';
       case 403:
         return 'You are not allowed to do that.';
       case 404:

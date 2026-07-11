@@ -110,12 +110,50 @@ class _DestinationSheetState extends State<DestinationSheet> {
       if (!mounted) return;
       if (e.isConflict) {
         await _handleActiveTrip(context);
+      } else if (e.isBalanceBlocked) {
+        await _handleBalanceBlocked(context, e);
       } else {
         _snack(e.message, error: true);
       }
     } finally {
       if (mounted) setState(() => _requesting = false);
     }
+  }
+
+  /// Rider's wallet balance is negative (e.g. an unpaid cancellation fee) —
+  /// the backend already refused the request (402); offer a direct path to
+  /// recharge instead of a plain snackbar.
+  Future<void> _handleBalanceBlocked(BuildContext context, ApiError e) async {
+    final data = e.data;
+    final balance = (data is Map && data['balance'] is num)
+        ? (data['balance'] as num).toDouble()
+        : null;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Recharge required'),
+        content: Text(
+          balance != null
+              ? 'Your wallet balance is EGP ${balance.toStringAsFixed(2)}. '
+                  'Recharge to continue requesting trips.'
+              : e.message,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              context.push('/payment');
+            },
+            child: const Text('Recharge'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _snack(String msg, {bool error = false}) {
