@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../auth/cubit/auth_cubit.dart';
+import '../../../auth/cubit/auth_state.dart';
+import '../../../profile/views/widgets/rider_avatar.dart';
 import 'map_floating_button.dart';
 
 class HomeTopBar extends StatelessWidget {
@@ -62,7 +67,10 @@ class HomeTopBar extends StatelessWidget {
           MapFloatingButton(icon: Icons.gps_fixed, onTap: onGpsTap),
           SizedBox(width: context.widthPct(8)),
           GestureDetector(
-            onTap: () {},
+            // "Call Emergency Contacts" per the drawer's Safety Center entry
+            // of the same name — both open the same full safety hub (SOS,
+            // Call 122, live location share, contacts, audio record).
+            onTap: () => context.push('/safety'),
             child: Container(
               padding: EdgeInsets.symmetric(
                 horizontal: context.widthPct(12),
@@ -93,6 +101,17 @@ class HomeTopBar extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+          SizedBox(width: context.widthPct(8)),
+          GestureDetector(
+            onTap: () => context.push('/profile'),
+            child: BlocBuilder<AuthCubit, AuthState>(
+              builder: (context, state) {
+                final photoUrl =
+                    state is Authenticated ? state.user.photoUrl : null;
+                return RiderAvatar(photoUrl: photoUrl, radius: context.widthPct(18));
+              },
             ),
           ),
         ],

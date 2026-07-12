@@ -221,6 +221,17 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         const SizedBox(height: 8),
         _addrRow(Icons.location_on, AppColors.darkRed,
             t?.destination?.address ?? 'Destination'),
+        if (t?.distanceKm != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Distance', style: Theme.of(context).textTheme.bodyMedium),
+              Text('${t!.distanceKm!.toStringAsFixed(1)} km',
+                  style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+        ],
         if (t?.fare != null) ...[
           const SizedBox(height: 12),
           Row(

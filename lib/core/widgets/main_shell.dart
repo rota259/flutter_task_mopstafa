@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/cubit/auth_cubit.dart';
 import '../../features/auth/cubit/auth_state.dart';
+import '../../features/profile/views/widgets/rider_avatar.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 
@@ -22,6 +23,8 @@ class MainShell extends StatelessWidget {
     final email = authState is Authenticated
         ? authState.user.email
         : AppStrings.drawerUserEmail;
+    final photoUrl =
+        authState is Authenticated ? authState.user.photoUrl : null;
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
@@ -37,10 +40,8 @@ class MainShell extends StatelessWidget {
               UserAccountsDrawerHeader(
                 accountName: Text(name),
                 accountEmail: Text(email),
-                currentAccountPicture: CircleAvatar(
-                  backgroundColor: AppColors.background,
-                  child: Text(name.isEmpty ? AppStrings.appName[0] : name[0]),
-                ),
+                currentAccountPicture:
+                    RiderAvatar(photoUrl: photoUrl, radius: 32),
                 decoration: BoxDecoration(color: AppColors.primary),
               ),
               _drawerItem(

@@ -128,12 +128,18 @@ class GeocodeResult {
 class RouteEstimate {
   final List<LatLng> points;
   final double? distanceMeters;
+  // Backend sends distance already in km (`distance_km`/`distanceKm`), not
+  // meters — a separate field so existing `distanceMeters` consumers (which
+  // assume real meters, e.g. driver_available_trips.dart's `/ 1000`) are
+  // untouched.
+  final double? distanceKm;
   final double? durationSeconds;
   final double? fare;
 
   const RouteEstimate({
     required this.points,
     this.distanceMeters,
+    this.distanceKm,
     this.durationSeconds,
     this.fare,
   });
@@ -172,6 +178,7 @@ class RouteEstimate {
         'distance_m',
         'routes.0.distance',
       ]),
+      distanceKm: root.dbl(['distance_km', 'distanceKm']),
       durationSeconds: root.dbl([
         'duration',
         'durationSeconds',
@@ -202,6 +209,9 @@ class TripModel {
   final double? basePrice;
   final double? pickupSurcharge;
   final double? distanceMeters;
+  // Backend sends this in km (`distanceKm`), not meters — see the identical
+  // note on RouteEstimate.distanceKm.
+  final double? distanceKm;
   final String? cancelReason;
   final double? riderRating;
   final double? driverRating;
@@ -228,6 +238,7 @@ class TripModel {
     this.basePrice,
     this.pickupSurcharge,
     this.distanceMeters,
+    this.distanceKm,
     this.cancelReason,
     this.riderRating,
     this.driverRating,
@@ -310,6 +321,7 @@ class TripModel {
       basePrice: basePrice,
       pickupSurcharge: pickupSurcharge,
       distanceMeters: map.dbl(['distance', 'distanceMeters']),
+      distanceKm: map.dbl(['distanceKm', 'distance_km']),
       cancelReason: map.str(['cancelReason', 'reason', 'cancellationReason']),
       riderRating: map.dbl(['riderRating', 'ratingByDriver']),
       driverRating: map.dbl(['driverRating', 'ratingByRider']),

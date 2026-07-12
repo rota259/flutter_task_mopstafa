@@ -24,6 +24,7 @@ class DestinationSheet extends StatefulWidget {
 class _DestinationSheetState extends State<DestinationSheet> {
   bool _requesting = false;
   double? _fare;
+  double? _distanceKm;
   bool _fareLoading = false;
   String? _fareKey;
 
@@ -54,6 +55,7 @@ class _DestinationSheetState extends State<DestinationSheet> {
       if (!mounted) return;
       setState(() {
         _fare = est.fare;
+        _distanceKm = est.distanceKm;
         _fareLoading = false;
       });
     } on ApiError {
@@ -263,13 +265,27 @@ class _DestinationSheetState extends State<DestinationSheet> {
 
             SizedBox(height: context.heightPct(16)),
 
-            // ── Fare estimate ──
+            // ── Fare + distance estimate ──
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('Estimated fare',
-                    style: AppTextStyles.bodyMedium(context)
-                        .copyWith(color: AppColors.textSecondary)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Estimated fare',
+                        style: AppTextStyles.bodyMedium(context)
+                            .copyWith(color: AppColors.textSecondary)),
+                    if (_distanceKm != null) ...[
+                      SizedBox(height: context.heightPct(2)),
+                      Text(
+                        '${_distanceKm!.toStringAsFixed(1)} km',
+                        style: AppTextStyles.bodySmall(context)
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ],
+                ),
                 if (_fareLoading)
                   const SizedBox(
                       width: 16,
@@ -295,7 +311,11 @@ class _DestinationSheetState extends State<DestinationSheet> {
                     borderRadius: BorderRadius.circular(context.widthPct(50)),
                   ),
                 ),
-                onPressed: _requesting ? null : () => _requestRide(context),
+                // Disabled until a fare is actually known — no blind
+                // confirms while the estimate is still loading/failed.
+                onPressed: (_requesting || _fareLoading || _fare == null)
+                    ? null
+                    : () => _requestRide(context),
                 child: _requesting
                     ? const SizedBox(
                         width: 22,
