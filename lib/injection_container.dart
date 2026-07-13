@@ -20,6 +20,7 @@ import 'features/home/domain/repositories/places_repository.dart';
 import 'features/home/domain/usecases/get_user_location_usecase.dart';
 import 'features/home/domain/usecases/search_places_usecase.dart';
 import 'features/home/cubit/home_cubit.dart';
+import 'features/notifications/data/notifications_repo.dart';
 import 'features/safety/cubit/safety_cubit.dart';
 import 'features/trip/data/repos/maps_repo.dart';
 import 'features/trip/data/repos/trip_repo.dart';
@@ -47,6 +48,9 @@ Future<void> init() async {
   sl.registerLazySingleton<PlacesRepo>(() => PlacesRepo(sl<DioClient>()));
   sl.registerLazySingleton<ProfileRepo>(() => ProfileRepo(sl<DioClient>()));
   sl.registerLazySingleton<WalletRepo>(() => WalletRepo(sl<DioClient>()));
+  sl.registerLazySingleton<NotificationsRepo>(
+    () => NotificationsRepo(sl<DioClient>()),
+  );
   sl.registerLazySingleton<TripRepo>(() => TripRepo(sl<DioClient>()));
   sl.registerLazySingleton<DriverRepo>(() => DriverRepo(sl<DioClient>()));
   sl.registerLazySingleton<TripsRepo>(() => TripsRepo(sl<DioClient>()));

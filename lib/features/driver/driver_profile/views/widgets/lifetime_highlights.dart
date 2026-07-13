@@ -15,8 +15,11 @@ class LifetimeHighlights extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(context.widthPct(16)),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(context.widthPct(12)),
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(context.widthPct(18)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 14, offset: const Offset(0, 4)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

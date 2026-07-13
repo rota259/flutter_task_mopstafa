@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/pressable_scale.dart';
 import '../../../injection_container.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/cubit/auth_state.dart';
@@ -132,7 +133,7 @@ class _EditProfileViewState extends State<EditProfileView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
-              child: GestureDetector(
+              child: PressableScale(
                 onTap: _pickPhoto,
                 child: RiderAvatar(
                   photoUrl: currentPhoto,
@@ -159,47 +160,64 @@ class _EditProfileViewState extends State<EditProfileView> {
             ],
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Full Name'),
+              decoration: _fieldDecoration(context, 'Full Name'),
             ),
             SizedBox(height: context.heightPct(16)),
             TextField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email Address'),
+              decoration: _fieldDecoration(context, 'Email Address'),
             ),
             SizedBox(height: context.heightPct(16)),
             TextField(
               controller: _phoneController,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Phone Number'),
+              decoration: _fieldDecoration(context, 'Phone Number'),
             ),
             SizedBox(height: context.heightPct(28)),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                padding: EdgeInsets.symmetric(vertical: context.heightPct(16)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(context.widthPct(12)),
+            PressableScale(
+              enabled: !_isSaving,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  disabledBackgroundColor: AppColors.grey300,
+                  elevation: 0,
+                  padding: EdgeInsets.symmetric(vertical: context.heightPct(16)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(context.widthPct(50)),
+                  ),
                 ),
-              ),
-              onPressed: _isSaving ? null : _save,
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: Colors.white,
+                onPressed: _isSaving ? null : _save,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        'Save Changes',
+                        style: AppTextStyles.button(context)
+                            .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                       ),
-                    )
-                  : Text(
-                      'Save Changes',
-                      style: AppTextStyles.button(context)
-                          .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration(BuildContext context, String label) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: AppColors.grey50,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(context.widthPct(14)),
+        borderSide: BorderSide.none,
       ),
     );
   }

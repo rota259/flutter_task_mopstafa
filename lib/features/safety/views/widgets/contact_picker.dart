@@ -4,6 +4,10 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/pressable_scale.dart';
+import '../../../../core/widgets/trip_bottom_sheet.dart';
 import '../../cubit/safety_cubit.dart';
 import 'emergency_contact_dialog.dart';
 
@@ -16,26 +20,20 @@ import 'emergency_contact_dialog.dart';
 Future<void> showAddContactOptions(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (sheetCtx) => SafeArea(
+    backgroundColor: Colors.transparent,
+    builder: (sheetCtx) => TripBottomSheet(
+      showHandle: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(top: 12, bottom: 8),
-            decoration: BoxDecoration(
-              color: AppColors.grey200,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          ListTile(
-            leading: Icon(Icons.contacts_outlined, color: AppColors.primary),
-            title: const Text('Choose from Contacts'),
-            subtitle: const Text("Pick from your phone's contact list"),
+          Text('Add trusted contact',
+              style: AppTextStyles.h3(sheetCtx), textAlign: TextAlign.center),
+          SizedBox(height: sheetCtx.heightPct(16)),
+          _OptionTile(
+            icon: Icons.contacts_outlined,
+            title: 'Choose from Contacts',
+            subtitle: "Pick from your phone's contact list",
             onTap: () {
               // Pop with the SHEET's context, then continue with the outer
               // context — that's the one holding the SafetyCubit provider.
@@ -43,20 +41,76 @@ Future<void> showAddContactOptions(BuildContext context) {
               pickDeviceContactAndSave(context);
             },
           ),
-          ListTile(
-            leading: Icon(Icons.edit_outlined, color: AppColors.primary),
-            title: const Text('Enter Manually'),
-            subtitle: const Text('Type the name and phone number'),
+          SizedBox(height: sheetCtx.heightPct(10)),
+          _OptionTile(
+            icon: Icons.edit_outlined,
+            title: 'Enter Manually',
+            subtitle: 'Type the name and phone number',
             onTap: () {
               Navigator.pop(sheetCtx);
               showEmergencyContactDialog(context);
             },
           ),
-          const SizedBox(height: 8),
         ],
       ),
     ),
   );
+}
+
+class _OptionTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _OptionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return PressableScale(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(context.widthPct(14)),
+        decoration: BoxDecoration(
+          color: AppColors.grey50,
+          borderRadius: BorderRadius.circular(context.widthPct(16)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(context.widthPct(10)),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: AppColors.primary, size: context.widthPct(20)),
+            ),
+            SizedBox(width: context.widthPct(14)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: AppTextStyles.bodyLarge(context)
+                          .copyWith(fontWeight: FontWeight.bold)),
+                  SizedBox(height: context.heightPct(2)),
+                  Text(subtitle,
+                      style: AppTextStyles.bodySmall(context)
+                          .copyWith(color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.grey400, size: context.widthPct(20)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Opens the device's native contact picker and saves the selection straight

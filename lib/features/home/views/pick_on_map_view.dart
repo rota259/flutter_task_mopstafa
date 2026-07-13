@@ -8,6 +8,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/map_tile_config.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/utils/responsive.dart';
 
 class PickOnMapView extends StatefulWidget {
   const PickOnMapView({super.key});
@@ -102,19 +103,21 @@ class _PickOnMapViewState extends State<PickOnMapView> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(context.widthPct(16)),
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: EdgeInsets.symmetric(vertical: context.heightPct(16)),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(context.widthPct(12))),
             ),
             onPressed: _picked != null ? () => context.pop(_picked) : null,
             child: Text(
               _picked != null ? 'Confirm location' : 'Tap on the map to pick',
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: context.fontPct(16)),
             ),
           ),
         ),

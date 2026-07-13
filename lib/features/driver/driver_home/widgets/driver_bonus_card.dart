@@ -57,11 +57,11 @@ class _DriverBonusCardState extends State<DriverBonusCard> {
       child: Container(
         padding: EdgeInsets.all(context.widthPct(16)),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(context.widthPct(16)),
-          border: Border.all(color: Colors.orange.shade200),
-          boxShadow: const [
-            BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4)),
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(context.widthPct(18)),
+          border: Border.all(color: Colors.orange.shade200, width: 1),
+          boxShadow: [
+            BoxShadow(color: Colors.orange.withValues(alpha: 0.12), blurRadius: 16, offset: const Offset(0, 4)),
           ],
         ),
         child: Column(

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/responsive.dart';
+import '../../../../../core/widgets/pressable_scale.dart';
 import '../../data/models/driver_model.dart';
 import '../../cubit/driver_profile_cubit.dart';
 
@@ -19,13 +20,16 @@ class GoalProgressCard extends StatelessWidget {
     final barMaxWidth = screenWidth - horizontalPadding;
     final hasGoal = profile.targetTrips > 0 || profile.weeklyTargetTrips > 0;
 
-    return GestureDetector(
+    return PressableScale(
       onTap: () => _showSetGoalDialog(context),
       child: Container(
         padding: EdgeInsets.all(context.widthPct(20)),
         decoration: BoxDecoration(
           color: const Color(0xFF151D29),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(context.widthPct(20)),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 16, offset: const Offset(0, 6)),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

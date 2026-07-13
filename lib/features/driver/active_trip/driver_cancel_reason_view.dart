@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/pressable_scale.dart';
 import '../../trip/data/models/trip_models.dart';
 import 'driver_trip_cubit.dart';
 import 'driver_trip_state.dart';
@@ -41,7 +42,7 @@ class _DriverCancelReasonViewState extends State<DriverCancelReasonView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Cancel trip'),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.background,
         elevation: 0,
         foregroundColor: AppColors.textPrimary,
       ),
@@ -113,47 +114,52 @@ class _DriverCancelReasonViewState extends State<DriverCancelReasonView> {
                 ),
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.error,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
+                child: PressableScale(
+                  enabled: !(selected == null || state.actionInFlight),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.error,
+                        disabledBackgroundColor: AppColors.grey300,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(50)),
+                      ),
+                      onPressed: selected == null || state.actionInFlight
+                          ? null
+                          : () {
+                              if (waitBlocked) {
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(SnackBar(
+                                    content: Text(
+                                      "Wait until 3 minutes pass — if the rider "
+                                      "doesn't show, cancel and you'll earn "
+                                      "${kNoShowCompensationEgp.toStringAsFixed(0)} EGP compensation.",
+                                    ),
+                                  ));
+                                return;
+                              }
+                              context.read<DriverTripCubit>().cancel(
+                                    reasonCode: selected,
+                                    reasonText: _reasons
+                                        .firstWhere((r) => r.code == selected)
+                                        .label,
+                                  );
+                            },
+                      child: state.actionInFlight
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white))
+                          : const Text('Confirm cancellation',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold)),
                     ),
-                    onPressed: selected == null || state.actionInFlight
-                        ? null
-                        : () {
-                            if (waitBlocked) {
-                              ScaffoldMessenger.of(context)
-                                ..hideCurrentSnackBar()
-                                ..showSnackBar(SnackBar(
-                                  content: Text(
-                                    "Wait until 3 minutes pass — if the rider "
-                                    "doesn't show, cancel and you'll earn "
-                                    "${kNoShowCompensationEgp.toStringAsFixed(0)} EGP compensation.",
-                                  ),
-                                ));
-                              return;
-                            }
-                            context.read<DriverTripCubit>().cancel(
-                                  reasonCode: selected,
-                                  reasonText: _reasons
-                                      .firstWhere((r) => r.code == selected)
-                                      .label,
-                                );
-                          },
-                    child: state.actionInFlight
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
-                        : const Text('Confirm cancellation',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold)),
                   ),
                 ),
               ),

@@ -10,7 +10,9 @@ class ApiEndpoints {
   // ── Auth ────────────────────────────────────────────────────────────────
   static const String register = '/api/auth/register';
   static const String login = '/api/auth/login';
-  static const String me = '/api/auth/me';
+  // NOTE: there is no GET /api/auth/me route on the backend — session
+  // restore uses the equivalent, already-protected /api/users/me instead.
+  static const String me = '/api/users/me';
   static const String deleteAccount = '/api/auth/delete-account';
 
   // ── User (profile, saved locations) ────────────────────────────────────
@@ -18,6 +20,11 @@ class ApiEndpoints {
   static const String savedLocations = '/api/users/me/saved-locations';
   static String savedLocation(String label) =>
       '/api/users/me/saved-locations/$label';
+
+  // ── Notifications (rider) ──────────────────────────────────────────────
+  static const String notifications = '/api/notifications';
+  static const String notificationsReadAll = '/api/notifications/read-all';
+  static String notificationRead(String id) => '/api/notifications/$id/read';
 
   // ── Wallet (rider) ──────────────────────────────────────────────────────
   static const String wallet = '/api/wallet';

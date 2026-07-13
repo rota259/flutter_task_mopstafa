@@ -7,6 +7,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/custom_text_field.dart';
+import '../../../core/widgets/pressable_scale.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import 'widgets/auth_nav.dart';
@@ -123,27 +124,32 @@ class _SignupViewState extends State<SignupView> {
                       ),
                     ),
                     SizedBox(height: context.heightPct(28)),
-                    SizedBox(
-                      width: double.infinity,
-                      height: context.heightPct(54),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(context.widthPct(12)),
+                    PressableScale(
+                      enabled: !isLoading,
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: context.heightPct(54),
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            disabledBackgroundColor: AppColors.grey300,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(context.widthPct(50)),
+                            ),
                           ),
+                          onPressed: isLoading ? null : () => _submit(context),
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2.4, color: Colors.white),
+                                )
+                              : Text('Sign Up',
+                                  style: AppTextStyles.button(context)),
                         ),
-                        onPressed: isLoading ? null : () => _submit(context),
-                        child: isLoading
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2.4, color: Colors.white),
-                              )
-                            : Text('Sign Up',
-                                style: AppTextStyles.button(context)),
                       ),
                     ),
                     SizedBox(height: context.heightPct(20)),

@@ -17,6 +17,7 @@ import '../../features/driver/driver_home/views/driver_home_view.dart';
 import '../../features/driver/driver_payment/views/driver_payment_view.dart';
 import '../../features/driver/driver_profile/views/driver_profile_view.dart';
 import '../../features/driver/driver_trips/views/driver_trip_history_view.dart';
+import '../../features/help/views/help_support_view.dart';
 import '../../features/home/views/home_view.dart';
 import '../../features/home/views/pick_on_map_view.dart';
 import '../../features/home/views/search_location_view.dart';
@@ -99,6 +100,10 @@ class AppRouter {
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsView(),
+      ),
+      GoRoute(
+        path: '/help',
+        builder: (context, state) => const HelpSupportView(),
       ),
       GoRoute(
         path: '/safety',

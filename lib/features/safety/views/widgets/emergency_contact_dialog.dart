@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/utils/responsive.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/pressable_scale.dart';
+import '../../../../core/widgets/trip_bottom_sheet.dart';
 import '../../cubit/safety_cubit.dart';
 import '../../data/models/emergency_contact_model.dart';
 
@@ -13,25 +17,27 @@ Future<void> showEmergencyContactDialog(
   BuildContext context, {
   EmergencyContactModel? existing,
 }) {
-  return showDialog<void>(
+  return showModalBottomSheet<void>(
     context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
     builder: (_) => BlocProvider.value(
       value: context.read<SafetyCubit>(),
-      child: _EmergencyContactDialog(existing: existing),
+      child: _EmergencyContactSheet(existing: existing),
     ),
   );
 }
 
-class _EmergencyContactDialog extends StatefulWidget {
+class _EmergencyContactSheet extends StatefulWidget {
   final EmergencyContactModel? existing;
-  const _EmergencyContactDialog({this.existing});
+  const _EmergencyContactSheet({this.existing});
 
   @override
-  State<_EmergencyContactDialog> createState() =>
-      _EmergencyContactDialogState();
+  State<_EmergencyContactSheet> createState() =>
+      _EmergencyContactSheetState();
 }
 
-class _EmergencyContactDialogState extends State<_EmergencyContactDialog> {
+class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
   final _formKey = GlobalKey<FormState>();
   late final _nameController =
       TextEditingController(text: widget.existing?.name);
@@ -69,64 +75,123 @@ class _EmergencyContactDialogState extends State<_EmergencyContactDialog> {
     Navigator.pop(context);
   }
 
+  InputDecoration _decoration(BuildContext context,
+      {required String label, String? hint}) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: AppColors.grey50,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(context.widthPct(14)),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(_isEditing ? 'Edit trusted contact' : 'Add trusted contact'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(),
+    return Padding(
+      // Lift the sheet above the keyboard so the fields stay visible.
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: TripBottomSheet(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  padding: EdgeInsets.all(context.widthPct(14)),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _isEditing ? Icons.person_outline : Icons.person_add_alt_1,
+                    color: AppColors.primary,
+                    size: context.widthPct(28),
+                  ),
+                ),
               ),
-              validator: Validators.name,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phoneController,
-              decoration: const InputDecoration(
-                labelText: 'Phone number',
-                hintText: '01XXXXXXXXX',
-                border: OutlineInputBorder(),
+              SizedBox(height: context.heightPct(14)),
+              Text(
+                _isEditing ? 'Edit trusted contact' : 'Add trusted contact',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.h3(context),
               ),
-              keyboardType: TextInputType.phone,
-              validator: Validators.phone,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _relationController,
-              decoration: const InputDecoration(
-                labelText: 'Relation (optional)',
-                hintText: 'Wife, Brother, Friend…',
-                border: OutlineInputBorder(),
+              SizedBox(height: context.heightPct(20)),
+              TextFormField(
+                controller: _nameController,
+                decoration: _decoration(context, label: 'Name'),
+                style: AppTextStyles.bodyMedium(context),
+                validator: Validators.name,
+                textInputAction: TextInputAction.next,
               ),
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _save(),
-            ),
-          ],
+              SizedBox(height: context.heightPct(14)),
+              TextFormField(
+                controller: _phoneController,
+                decoration: _decoration(context,
+                    label: 'Phone number', hint: '01XXXXXXXXX'),
+                style: AppTextStyles.bodyMedium(context),
+                keyboardType: TextInputType.phone,
+                validator: Validators.phone,
+                textInputAction: TextInputAction.next,
+              ),
+              SizedBox(height: context.heightPct(14)),
+              TextFormField(
+                controller: _relationController,
+                decoration: _decoration(context,
+                    label: 'Relation (optional)',
+                    hint: 'Wife, Brother, Friend…'),
+                style: AppTextStyles.bodyMedium(context),
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _save(),
+              ),
+              SizedBox(height: context.heightPct(22)),
+              PressableScale(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      elevation: 0,
+                      padding: EdgeInsets.symmetric(vertical: context.heightPct(15)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(context.widthPct(50)),
+                      ),
+                    ),
+                    onPressed: _save,
+                    child: Text(
+                      _isEditing ? 'Save' : 'Add contact',
+                      style: AppTextStyles.button(context)
+                          .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: context.heightPct(10)),
+              PressableScale(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.symmetric(vertical: context.heightPct(15)),
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      'Cancel',
+                      style: AppTextStyles.button(context)
+                          .copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: _save,
-          child: Text(_isEditing ? 'Save' : 'Add'),
-        ),
-      ],
     );
   }
 }

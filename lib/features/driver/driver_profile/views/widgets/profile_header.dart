@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/responsive.dart';
+import '../../../../../core/widgets/pressable_scale.dart';
 import '../../data/models/driver_model.dart';
 import 'driver_tier_badge.dart';
 import 'rating_stars.dart';
@@ -22,7 +23,7 @@ class ProfileHeader extends StatelessWidget {
     final photoUrl = profile.profilePhotoUrl;
 
     return Container(
-      color: Colors.white,
+      color: AppColors.background,
       padding: EdgeInsets.symmetric(
         horizontal: context.widthPct(20),
         vertical: context.heightPct(24),
@@ -32,7 +33,7 @@ class ProfileHeader extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
+              PressableScale(
                 onTap: onPhotoTap,
                 child: _Avatar(photoUrl: photoUrl, onPhotoTap: onPhotoTap),
               ),
@@ -152,7 +153,7 @@ class _Avatar extends StatelessWidget {
       height: context.widthPct(60),
       decoration: BoxDecoration(
         color: Colors.pink.shade50,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.widthPct(16)),
         image: photoUrl != null
             ? DecorationImage(
                 image: NetworkImage(photoUrl!),
@@ -236,8 +237,7 @@ class _StatCard extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: context.heightPct(12)),
       decoration: BoxDecoration(
         color: AppColors.grey50,
-        borderRadius: BorderRadius.circular(context.widthPct(12)),
-        border: Border.all(color: AppColors.grey200),
+        borderRadius: BorderRadius.circular(context.widthPct(16)),
       ),
       child: Column(
         children: [

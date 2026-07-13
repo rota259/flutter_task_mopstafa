@@ -250,10 +250,10 @@ class _Card extends StatelessWidget {
       padding: EdgeInsets.all(context.widthPct(16)),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(context.widthPct(12)),
-        boxShadow: const [
+        borderRadius: BorderRadius.circular(context.widthPct(20)),
+        boxShadow: [
           BoxShadow(
-              color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2)),
+              color: Colors.black.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 4)),
         ],
       ),
       child: child,

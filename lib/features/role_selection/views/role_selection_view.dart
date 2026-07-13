@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/pressable_scale.dart';
 import '../cubit/role_selection_cubit.dart';
 import '../cubit/role_selection_state.dart';
 import '../widgets/role_card_widget.dart';
@@ -223,26 +224,28 @@ class _RoleSelectionBody extends StatelessWidget {
   }
 
   Widget _buildContinueButton(BuildContext context, UserRole role) {
-    return SizedBox(
-      width: double.infinity,
-      height: context.heightPct(52),
-      child: ElevatedButton(
-        onPressed: () => _onContinue(context, role),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(context.widthPct(30)),
+    return PressableScale(
+      child: SizedBox(
+        width: double.infinity,
+        height: context.heightPct(52),
+        child: ElevatedButton(
+          onPressed: () => _onContinue(context, role),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(context.widthPct(50)),
+            ),
+            elevation: 0,
           ),
-          elevation: 2,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Continue', style: AppTextStyles.button(context)),
-            SizedBox(width: context.widthPct(8)),
-            const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-          ],
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Continue', style: AppTextStyles.button(context)),
+              SizedBox(width: context.widthPct(8)),
+              const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+            ],
+          ),
         ),
       ),
     );

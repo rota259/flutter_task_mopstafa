@@ -6,6 +6,9 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/animated_fare_text.dart';
+import '../../../../core/widgets/pressable_scale.dart';
+import '../../../../core/widgets/trip_bottom_sheet.dart';
 import '../../../../injection_container.dart';
 import '../../../trip/data/models/trip_models.dart';
 import '../../../trip/data/repos/maps_repo.dart';
@@ -212,110 +215,127 @@ class _DestinationSheetState extends State<DestinationSheet> {
   Widget build(BuildContext context) {
     final s = widget.state;
     final hasCustomPickup = s.pickupCoords != null;
+    final canRequest = !_requesting && !_fareLoading && _fare != null;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        context.widthPct(20),
-        context.heightPct(14),
-        context.widthPct(20),
-        context.heightPct(20),
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(context.widthPct(24))),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 12, spreadRadius: 2),
-        ],
-      ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(
-              child: Container(
-                width: context.widthPct(40),
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.grey300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
+    return TripBottomSheet(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // ── Pickup field (tap to set on map, X to reset to GPS) ──
+          _locationField(
+            icon: Icons.my_location,
+            dotColor: AppColors.primary,
+            label: s.pickupLabel,
+            onTap: _pickPickupOnMap,
+            onClear: hasCustomPickup
+                ? () => context.read<HomeCubit>().clearPickup()
+                : null,
+          ),
+          Divider(height: 1, color: AppColors.grey100),
+          // ── Destination field (tap to re-search, X to clear) ──
+          _locationField(
+            icon: Icons.location_on,
+            dotColor: AppColors.error,
+            label: s.selectedDestination ?? 'Where to?',
+            onTap: () => context.push('/home/search/destination'),
+            onClear: () => context.read<HomeCubit>().clearDestination(),
+          ),
+
+          SizedBox(height: context.heightPct(18)),
+
+          // ── Fare card — the dominant element on this sheet ──
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: context.widthPct(18),
+              vertical: context.heightPct(16),
             ),
-            SizedBox(height: context.heightPct(16)),
-
-            // ── Pickup field (tap to set on map, X to reset to GPS) ──
-            _locationField(
-              dotColor: AppColors.primary,
-              label: s.pickupLabel,
-              onTap: _pickPickupOnMap,
-              onClear: hasCustomPickup
-                  ? () => context.read<HomeCubit>().clearPickup()
-                  : null,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(context.widthPct(16)),
             ),
-            const Divider(height: 1),
-            // ── Destination field (tap to re-search, X to clear) ──
-            _locationField(
-              dotColor: AppColors.error,
-              label: s.selectedDestination ?? 'Where to?',
-              onTap: () => context.push('/home/search/destination'),
-              onClear: () => context.read<HomeCubit>().clearDestination(),
-            ),
-
-            SizedBox(height: context.heightPct(16)),
-
-            // ── Fare + distance estimate ──
-            Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Estimated fare',
-                        style: AppTextStyles.bodyMedium(context)
+                        style: AppTextStyles.bodySmall(context)
                             .copyWith(color: AppColors.textSecondary)),
-                    if (_distanceKm != null) ...[
-                      SizedBox(height: context.heightPct(2)),
+                    SizedBox(height: context.heightPct(4)),
+                    if (_fareLoading)
+                      SizedBox(
+                        height: context.fontPct(30),
+                        child: Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      )
+                    else if (_fare != null)
+                      AnimatedFareText(
+                        value: _fare!,
+                        style: TextStyle(
+                          fontSize: context.fontPct(30),
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                          height: 1.0,
+                        ),
+                      )
+                    else
+                      Text('—',
+                          style: TextStyle(
+                            fontSize: context.fontPct(30),
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textSecondary,
+                          )),
+                  ],
+                ),
+                if (_distanceKm != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.route_outlined,
+                          size: context.widthPct(16),
+                          color: AppColors.textSecondary),
+                      SizedBox(width: context.widthPct(4)),
                       Text(
                         '${_distanceKm!.toStringAsFixed(1)} km',
                         style: AppTextStyles.bodySmall(context)
                             .copyWith(color: AppColors.textSecondary),
                       ),
                     ],
-                  ],
-                ),
-                if (_fareLoading)
-                  const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                else
-                  Text(
-                    _fare != null ? 'EGP ${_fare!.toStringAsFixed(2)}' : '—',
-                    style: AppTextStyles.h3(context)
-                        .copyWith(fontWeight: FontWeight.bold),
                   ),
               ],
             ),
-            SizedBox(height: context.heightPct(16)),
+          ),
+          SizedBox(height: context.heightPct(16)),
 
-            SizedBox(
+          PressableScale(
+            enabled: canRequest,
+            child: SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
+                  disabledBackgroundColor: AppColors.grey300,
                   padding: EdgeInsets.symmetric(vertical: context.heightPct(16)),
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(context.widthPct(50)),
                   ),
                 ),
                 // Disabled until a fare is actually known — no blind
                 // confirms while the estimate is still loading/failed.
-                onPressed: (_requesting || _fareLoading || _fare == null)
-                    ? null
-                    : () => _requestRide(context),
+                onPressed: canRequest ? () => _requestRide(context) : null,
                 child: _requesting
                     ? const SizedBox(
                         width: 22,
@@ -327,13 +347,14 @@ class _DestinationSheetState extends State<DestinationSheet> {
                             color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _locationField({
+    required IconData icon,
     required Color dotColor,
     required String label,
     required VoidCallback onTap,
@@ -341,11 +362,19 @@ class _DestinationSheetState extends State<DestinationSheet> {
   }) {
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(context.widthPct(12)),
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: context.heightPct(12)),
         child: Row(
           children: [
-            Icon(Icons.circle, color: dotColor, size: 12),
+            Container(
+              padding: EdgeInsets.all(context.widthPct(7)),
+              decoration: BoxDecoration(
+                color: dotColor.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: dotColor, size: context.widthPct(16)),
+            ),
             SizedBox(width: context.widthPct(12)),
             Expanded(
               child: Text(

@@ -7,6 +7,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/custom_text_field.dart';
+import '../../../core/widgets/pressable_scale.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import 'widgets/auth_nav.dart';
@@ -83,7 +84,7 @@ class _LoginViewState extends State<LoginView> {
                         decoration: BoxDecoration(
                           color: const Color(0xFFFFEBEB),
                           borderRadius:
-                              BorderRadius.circular(context.widthPct(12)),
+                              BorderRadius.circular(context.widthPct(18)),
                         ),
                         child: Icon(
                           Icons.local_taxi_rounded,
@@ -141,35 +142,40 @@ class _LoginViewState extends State<LoginView> {
                     ),
                     SizedBox(height: context.heightPct(32)),
 
-                    SizedBox(
-                      width: double.infinity,
-                      height: context.heightPct(56),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(context.widthPct(12)),
+                    PressableScale(
+                      enabled: !isLoading,
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: context.heightPct(56),
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            disabledBackgroundColor: AppColors.grey300,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(context.widthPct(50)),
+                            ),
                           ),
+                          // Disabled while a request is in flight (no double-submit).
+                          onPressed: isLoading ? null : () => _submit(context),
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Login',
+                                  style: AppTextStyles.button(context).copyWith(
+                                    fontSize: context.fontPct(18),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                         ),
-                        // Disabled while a request is in flight (no double-submit).
-                        onPressed: isLoading ? null : () => _submit(context),
-                        child: isLoading
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Text(
-                                'Login',
-                                style: AppTextStyles.button(context).copyWith(
-                                  fontSize: context.fontPct(18),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
                       ),
                     ),
                     SizedBox(height: context.heightPct(24)),

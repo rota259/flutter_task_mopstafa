@@ -5,6 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/emergency_call_service.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/pressable_scale.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../../auth/cubit/auth_state.dart';
 import '../../../profile/views/widgets/rider_avatar.dart';
@@ -125,7 +126,7 @@ class AppDrawer extends StatelessWidget {
                   icon: Icons.help_outline,
                   iconColor: AppColors.primary,
                   title: 'Help & Support',
-                  onTap: () {},
+                  onTap: () => context.push('/help'),
                 ),
 
                 // ── Safety Center section
@@ -152,7 +153,7 @@ class AppDrawer extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.07),
-                    borderRadius: BorderRadius.circular(context.widthPct(10)),
+                    borderRadius: BorderRadius.circular(context.widthPct(16)),
                   ),
                   child: ListTile(
                     leading: Icon(
@@ -201,7 +202,7 @@ class AppDrawer extends StatelessWidget {
                   padding: EdgeInsets.all(context.widthPct(14)),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF3E0),
-                    borderRadius: BorderRadius.circular(context.widthPct(12)),
+                    borderRadius: BorderRadius.circular(context.widthPct(16)),
                   ),
                   child: Row(
                     children: [
@@ -257,7 +258,7 @@ class AppDrawer extends StatelessWidget {
                     context,
                   ).copyWith(color: AppColors.textSecondary),
                 ),
-                GestureDetector(
+                PressableScale(
                   onTap: () async {
                     await context.read<AuthCubit>().logout();
                     if (context.mounted) context.go('/login');
@@ -310,7 +311,7 @@ class _DrawerItem extends StatelessWidget {
         padding: EdgeInsets.all(context.widthPct(8)),
         decoration: BoxDecoration(
           color: iconColor.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(context.widthPct(8)),
+          borderRadius: BorderRadius.circular(context.widthPct(12)),
         ),
         child: Icon(icon, color: iconColor, size: context.widthPct(20)),
       ),

@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/pressable_scale.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../injection_container.dart';
@@ -61,7 +62,7 @@ class _DriverProfileViewState extends State<DriverProfileView> {
       backgroundColor: AppColors.grey50,
       appBar: AppBar(
         title: Text('Profile & Account', style: AppTextStyles.h2(context)),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.background,
         elevation: 0,
         centerTitle: true,
       ),
@@ -133,53 +134,57 @@ class _DriverProfileViewState extends State<DriverProfileView> {
                             onUploadTap: _pickAndUpload,
                           ),
                           SizedBox(height: context.heightPct(24)),
-                          OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFFC2185B),
-                              side: BorderSide(color: Colors.pink.shade100),
-                              minimumSize: const Size.fromHeight(50),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () => _switchToRider(context),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
-                                Icon(Icons.swap_horiz, size: 20),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Switch to Rider',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                          PressableScale(
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFC2185B),
+                                side: BorderSide(color: Colors.pink.shade100),
+                                minimumSize: const Size.fromHeight(52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(context.widthPct(50)),
                                 ),
-                              ],
+                              ),
+                              onPressed: () => _switchToRider(context),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: const [
+                                  Icon(Icons.swap_horiz, size: 20),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Switch to Rider',
+                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           SizedBox(height: context.heightPct(12)),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.pink.shade50,
-                              foregroundColor: const Color(0xFFC2185B),
-                              elevation: 0,
-                              minimumSize: const Size.fromHeight(50),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () async {
-                              await context.read<AuthCubit>().logout();
-                              if (context.mounted) context.go('/login');
-                            },
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
-                                Icon(Icons.logout, size: 20),
-                                SizedBox(width: 8),
-                                Text(
-                                  'SIGN OUT',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                          PressableScale(
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.pink.shade50,
+                                foregroundColor: const Color(0xFFC2185B),
+                                elevation: 0,
+                                minimumSize: const Size.fromHeight(52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(context.widthPct(50)),
                                 ),
-                              ],
+                              ),
+                              onPressed: () async {
+                                await context.read<AuthCubit>().logout();
+                                if (context.mounted) context.go('/login');
+                              },
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: const [
+                                  Icon(Icons.logout, size: 20),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'SIGN OUT',
+                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           SizedBox(height: context.heightPct(32)),
@@ -224,15 +229,17 @@ class _VehicleCard extends StatelessWidget {
     final hasVehicle = profile.licensePlate.isNotEmpty ||
         profile.vehicleDisplay.isNotEmpty;
 
-    return GestureDetector(
+    return PressableScale(
       onTap: () => _showVehicleDialog(context),
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.all(context.widthPct(20)),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.grey200),
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(context.widthPct(20)),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 4)),
+          ],
         ),
         child: Stack(
           children: [

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/responsive.dart';
+import '../../../../../core/widgets/pressable_scale.dart';
 import '../../../trip/data/models/trip_models.dart';
 import '../../dispatch/driver_dispatch_cubit.dart';
 import '../../dispatch/driver_dispatch_state.dart';
@@ -126,11 +127,11 @@ class DriverAvailableTrips extends StatelessWidget {
       margin: EdgeInsets.only(bottom: context.heightPct(16)),
       padding: EdgeInsets.all(context.widthPct(16)),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(context.widthPct(16)),
-        boxShadow: const [
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(context.widthPct(20)),
+        boxShadow: [
           BoxShadow(
-              color: Colors.black12, blurRadius: 10, offset: Offset(0, 4)),
+              color: Colors.black.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 6)),
         ],
       ),
       child: Column(
@@ -195,49 +196,56 @@ class DriverAvailableTrips extends StatelessWidget {
             children: [
               Expanded(
                 flex: 1,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
-                    side: BorderSide(color: AppColors.grey200),
-                    padding:
-                        EdgeInsets.symmetric(vertical: context.heightPct(14)),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
+                child: PressableScale(
+                  enabled: !accepting,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                      side: BorderSide(color: AppColors.grey200),
+                      padding:
+                          EdgeInsets.symmetric(vertical: context.heightPct(14)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(context.widthPct(50))),
+                    ),
+                    onPressed: accepting
+                        ? null
+                        : () =>
+                            context.read<DriverDispatchCubit>().dismiss(trip.id),
+                    child:
+                        Text('Decline', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
-                  onPressed: accepting
-                      ? null
-                      : () =>
-                          context.read<DriverDispatchCubit>().dismiss(trip.id),
-                  child:
-                      Text('Decline', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
               SizedBox(width: context.widthPct(12)),
               Expanded(
                 flex: 2,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding:
-                        EdgeInsets.symmetric(vertical: context.heightPct(14)),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
-                    elevation: 0,
+                child: PressableScale(
+                  enabled: !accepting,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      disabledBackgroundColor: AppColors.grey300,
+                      padding:
+                          EdgeInsets.symmetric(vertical: context.heightPct(14)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(context.widthPct(50))),
+                      elevation: 0,
+                    ),
+                    onPressed: accepting
+                        ? null
+                        : () =>
+                            context.read<DriverDispatchCubit>().accept(trip.id),
+                    child: accepting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white))
+                        : Text('Accept Trip',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold)),
                   ),
-                  onPressed: accepting
-                      ? null
-                      : () =>
-                          context.read<DriverDispatchCubit>().accept(trip.id),
-                  child: accepting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : Text('Accept Trip',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -251,12 +259,12 @@ class DriverAvailableTrips extends StatelessWidget {
     return Container(
       margin: EdgeInsets.only(bottom: context.heightPct(16)),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(context.widthPct(16)),
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(context.widthPct(20)),
         border: Border.all(color: Colors.orange.shade200, width: 2),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-              color: Colors.black12, blurRadius: 10, offset: Offset(0, 4)),
+              color: Colors.black.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 6)),
         ],
       ),
       child: Column(
@@ -367,51 +375,58 @@ class DriverAvailableTrips extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textSecondary,
-                          side: BorderSide(color: AppColors.grey200),
-                          padding: EdgeInsets.symmetric(
-                              vertical: context.heightPct(14)),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
+                      child: PressableScale(
+                        enabled: !accepting,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.textSecondary,
+                            side: BorderSide(color: AppColors.grey200),
+                            padding: EdgeInsets.symmetric(
+                                vertical: context.heightPct(14)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(context.widthPct(50))),
+                          ),
+                          onPressed: accepting
+                              ? null
+                              : () => context
+                                  .read<DriverDispatchCubit>()
+                                  .dismiss(trip.id),
+                          child: Text('Decline',
+                              style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
-                        onPressed: accepting
-                            ? null
-                            : () => context
-                                .read<DriverDispatchCubit>()
-                                .dismiss(trip.id),
-                        child: Text('Decline',
-                            style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ),
                     SizedBox(width: context.widthPct(12)),
                     Expanded(
                       flex: 2,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: EdgeInsets.symmetric(
-                              vertical: context.heightPct(14)),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
+                      child: PressableScale(
+                        enabled: !accepting,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            disabledBackgroundColor: AppColors.grey300,
+                            padding: EdgeInsets.symmetric(
+                                vertical: context.heightPct(14)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(context.widthPct(50))),
+                          ),
+                          onPressed: accepting
+                              ? null
+                              : () => context
+                                  .read<DriverDispatchCubit>()
+                                  .accept(trip.id),
+                          child: accepting
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white))
+                              : Text('ACCEPT',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.1)),
                         ),
-                        onPressed: accepting
-                            ? null
-                            : () => context
-                                .read<DriverDispatchCubit>()
-                                .accept(trip.id),
-                        child: accepting
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white))
-                            : Text('ACCEPT',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1.1)),
                       ),
                     ),
                   ],

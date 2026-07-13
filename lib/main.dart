@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
-
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_strings.dart';
 import 'core/network/api_endpoints.dart';
@@ -13,15 +12,14 @@ import 'core/router/app_router.dart';
 import 'core/theme/theme_cubit.dart';
 import 'injection_container.dart' as di;
 import 'injection_container.dart';
-
 import 'features/auth/cubit/auth_cubit.dart';
 import 'features/auth/data/repos/auth_repo.dart';
 import 'core/services/session_manager.dart';
-
 import 'features/home/cubit/home_cubit.dart';
+import 'features/notifications/data/notifications_repo.dart';
+import 'features/notifications/cubit/notifications_cubit.dart';
 import 'features/trips/data/repos/trips_repo.dart';
 import 'features/trips/cubit/trips_cubit.dart';
-
 import 'features/driver/driver_earnings/data/repos/driver_earnings_repo.dart';
 import 'features/driver/driver_earnings/cubit/driver_earnings_cubit.dart';
 import 'features/driver/driver_profile/data/repos/profile_repository.dart';
@@ -80,6 +78,13 @@ class MyApp extends StatelessWidget {
                 ..tryRestoreSession(),
         ),
         BlocProvider<HomeCubit>(create: (_) => sl<HomeCubit>()),
+        // NOT eagerly loaded here: this provider exists before login, and
+        // /api/notifications is an authenticated route — firing it pre-auth
+        // would 401 and bounce the app to /login off the splash screen.
+        // HomeView triggers the first load() once the rider is authenticated.
+        BlocProvider<NotificationsCubit>(
+          create: (_) => NotificationsCubit(sl<NotificationsRepo>()),
+        ),
         BlocProvider<TripsCubit>(create: (_) => TripsCubit(sl<TripsRepo>())),
         BlocProvider<ThemeCubit>(
           create: (_) => ThemeCubit(sl<SessionManager>())..hydrate(),

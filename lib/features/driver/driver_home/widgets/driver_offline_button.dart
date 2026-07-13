@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/responsive.dart';
+import '../../../../../core/widgets/pressable_scale.dart';
 import '../../dispatch/driver_dispatch_cubit.dart';
 
 class DriverOfflineButton extends StatelessWidget {
@@ -16,7 +17,7 @@ class DriverOfflineButton extends StatelessWidget {
       bottom: context.heightPct(20),
       left: context.widthPct(30),
       right: context.widthPct(30),
-      child: GestureDetector(
+      child: PressableScale(
         onTap: () {
           if (isOnline) {
             context.read<DriverDispatchCubit>().goOffline();

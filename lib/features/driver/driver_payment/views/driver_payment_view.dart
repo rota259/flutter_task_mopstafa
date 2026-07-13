@@ -5,6 +5,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/pressable_scale.dart';
 import '../../../../injection_container.dart';
 import '../../data/driver_models.dart';
 import '../../data/driver_repo.dart';
@@ -318,10 +319,10 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
     return Scaffold(
       backgroundColor: AppColors.grey50,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black),
+          icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text('ZA2ZO2A',
@@ -350,14 +351,13 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                     width: double.infinity,
                     padding: EdgeInsets.all(context.widthPct(20)),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.pink.shade100),
-                      boxShadow: const [
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(context.widthPct(20)),
+                      boxShadow: [
                         BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 4,
-                            offset: Offset(0, 2)),
+                            color: AppColors.primary.withValues(alpha: 0.10),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6)),
                       ],
                     ),
                     child: Column(
@@ -384,12 +384,19 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                     width: double.infinity,
                     padding: EdgeInsets.all(context.widthPct(20)),
                     decoration: BoxDecoration(
-                      color: _isBlocked ? Colors.red.shade50 : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                          color: _isBlocked
-                              ? AppColors.error
-                              : AppColors.grey200),
+                      color: _isBlocked ? Colors.red.shade50 : AppColors.background,
+                      borderRadius: BorderRadius.circular(context.widthPct(20)),
+                      border: _isBlocked
+                          ? Border.all(color: AppColors.error)
+                          : null,
+                      boxShadow: _isBlocked
+                          ? null
+                          : [
+                              BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4)),
+                            ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,27 +473,32 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                         _label('WALLET NUMBER'),
                         _input(_walletCtrl, 'Enter wallet number'),
                         SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFE91E63),
-                              padding: EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8)),
+                        PressableScale(
+                          enabled: !_savingWallet,
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFE91E63),
+                                disabledBackgroundColor: AppColors.grey300,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(vertical: 15),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(50)),
+                              ),
+                              onPressed: _savingWallet ? null : _saveWallet,
+                              child: _savingWallet
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2, color: Colors.white))
+                                  : Text('SAVE WALLET',
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 1.0)),
                             ),
-                            onPressed: _savingWallet ? null : _saveWallet,
-                            child: _savingWallet
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2, color: Colors.white))
-                                : Text('SAVE WALLET',
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 1.0)),
                           ),
                         ),
                       ],
@@ -545,35 +557,40 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
                         _label('ACCOUNT NUMBER / IBAN'),
                         _input(_ibanCtrl, 'IBAN or account number'),
                         SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFE91E63),
-                              padding: EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8)),
+                        PressableScale(
+                          enabled: !_savingBank,
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFE91E63),
+                                disabledBackgroundColor: AppColors.grey300,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(50)),
+                              ),
+                              onPressed: _savingBank ? null : _saveBank,
+                              child: _savingBank
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2, color: Colors.white))
+                                  : Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: const [
+                                        Icon(Icons.lock_outline,
+                                            color: Colors.white, size: 16),
+                                        SizedBox(width: 8),
+                                        Text('SAVE BANK DETAILS',
+                                            style: TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: 1.0)),
+                                      ],
+                                    ),
                             ),
-                            onPressed: _savingBank ? null : _saveBank,
-                            child: _savingBank
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2, color: Colors.white))
-                                : Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: const [
-                                      Icon(Icons.lock_outline,
-                                          color: Colors.white, size: 16),
-                                      SizedBox(width: 8),
-                                      Text('SAVE BANK DETAILS',
-                                          style: TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.bold,
-                                              letterSpacing: 1.0)),
-                                    ],
-                                  ),
                           ),
                         ),
                       ],
@@ -616,9 +633,11 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
       width: double.infinity,
       padding: EdgeInsets.all(context.widthPct(20)),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.grey200),
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(context.widthPct(20)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 4)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -695,39 +714,44 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
             ],
           ),
           SizedBox(height: context.heightPct(16)),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+          PressableScale(
+            enabled: !(_recharging || _confirmingPayment),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE91E63),
+                  disabledBackgroundColor: AppColors.grey300,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(50),
+                  ),
                 ),
+                onPressed: (_recharging || _confirmingPayment)
+                    ? null
+                    : () {
+                        final amount =
+                            double.tryParse(_rechargeAmountCtrl.text.trim());
+                        if (amount == null || amount <= 0) {
+                          _snack('Enter a valid amount');
+                          return;
+                        }
+                        _recharge(amount);
+                      },
+                child: (_recharging || _confirmingPayment)
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
+                      )
+                    : Text('RECHARGE',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.0)),
               ),
-              onPressed: (_recharging || _confirmingPayment)
-                  ? null
-                  : () {
-                      final amount =
-                          double.tryParse(_rechargeAmountCtrl.text.trim());
-                      if (amount == null || amount <= 0) {
-                        _snack('Enter a valid amount');
-                        return;
-                      }
-                      _recharge(amount);
-                    },
-              child: (_recharging || _confirmingPayment)
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
-                    )
-                  : Text('RECHARGE',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0)),
             ),
           ),
         ],
@@ -783,9 +807,11 @@ class _DriverPaymentViewState extends State<DriverPaymentView> {
   Widget _card({required Widget child}) => Container(
         padding: EdgeInsets.all(context.widthPct(16)),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.grey200),
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(context.widthPct(20)),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 4)),
+          ],
         ),
         child: child,
       );

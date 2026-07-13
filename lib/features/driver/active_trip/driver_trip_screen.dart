@@ -10,7 +10,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/app_text_styles.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/animated_fare_text.dart';
+import '../../../core/widgets/pressable_scale.dart';
+import '../../../core/widgets/trip_bottom_sheet.dart';
 import '../../trip/data/models/trip_models.dart';
 import 'driver_cancel_reason_view.dart';
 import 'driver_trip_cubit.dart';
@@ -194,22 +199,34 @@ class _DriverTripScreenState extends State<DriverTripScreen>
       _ => _cancelledPanel(context, state),
     };
     return Container(
-      width: double.infinity,
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.55,
+        maxHeight: MediaQuery.of(context).size.height * 0.6,
       ),
-      margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 16, offset: Offset(0, 4)),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(child: child),
+      child: TripBottomSheet(
+        padding: EdgeInsets.fromLTRB(
+          context.widthPct(20),
+          context.heightPct(14),
+          context.widthPct(20),
+          context.heightPct(20),
+        ),
+        child: SingleChildScrollView(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 320),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.06),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(key: ValueKey(state.status), child: child),
+          ),
+        ),
       ),
     );
   }
@@ -217,114 +234,161 @@ class _DriverTripScreenState extends State<DriverTripScreen>
   Widget _riderRow(BuildContext context, DriverTripState state) => Row(
         children: [
           CircleAvatar(
-            radius: 22,
+            radius: context.widthPct(24),
             backgroundColor: AppColors.primary.withValues(alpha: 0.15),
             child: Icon(Icons.person, color: AppColors.primary),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: context.widthPct(12)),
           Expanded(
             child: Text(
               state.trip?.riderName ?? 'Rider',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: AppTextStyles.bodyLarge(context).copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           if (state.trip?.riderPhone != null &&
               state.trip!.riderPhone!.isNotEmpty)
-            IconButton(
-              onPressed: () => _callRider(state.trip!.riderPhone),
-              icon: Icon(Icons.phone, color: AppColors.primary),
-              tooltip: 'Call ${state.trip!.riderPhone}',
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+            PressableScale(
+              onTap: () => _callRider(state.trip!.riderPhone),
+              child: Container(
+                padding: EdgeInsets.all(context.widthPct(10)),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.phone, color: AppColors.primary, size: context.widthPct(20)),
               ),
             ),
         ],
       );
 
-  Widget _cancelButton(BuildContext context) => TextButton.icon(
-        onPressed: () => _openCancelReasons(context),
-        icon: Icon(Icons.close, size: 18, color: AppColors.error),
-        label: Text('Cancel trip',
-            style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
+  Widget _cancelButton(BuildContext context) => PressableScale(
+        onTap: () => _openCancelReasons(context),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.close_rounded, size: context.widthPct(18), color: AppColors.error),
+            SizedBox(width: context.widthPct(4)),
+            Text('Cancel trip',
+                style: AppTextStyles.bodyMedium(context)
+                    .copyWith(color: AppColors.error, fontWeight: FontWeight.bold)),
+          ],
+        ),
       );
+
+  Widget _navigateButton(BuildContext context, String label, VoidCallback onPressed) {
+    return PressableScale(
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          icon: Icon(Icons.navigation_outlined, size: context.widthPct(18)),
+          label: Text(label, style: AppTextStyles.button(context)
+              .copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            side: BorderSide(color: AppColors.primary),
+            padding: EdgeInsets.symmetric(vertical: context.heightPct(14)),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(context.widthPct(50))),
+          ),
+          onPressed: onPressed,
+        ),
+      ),
+    );
+  }
+
+  Widget _primaryButton(
+    BuildContext context, {
+    required String label,
+    required VoidCallback? onPressed,
+    bool busy = false,
+  }) {
+    return PressableScale(
+      enabled: onPressed != null,
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            disabledBackgroundColor: AppColors.grey300,
+            elevation: 0,
+            padding: EdgeInsets.symmetric(vertical: context.heightPct(15)),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(context.widthPct(50))),
+          ),
+          onPressed: onPressed,
+          child: busy
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Text(label,
+                  style: AppTextStyles.button(context)
+                      .copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+        ),
+      ),
+    );
+  }
 
   Widget _headingPanel(BuildContext context, DriverTripState state) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Head to pickup',
-            style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
+        Text('Head to pickup', style: AppTextStyles.h3(context)),
+        SizedBox(height: context.heightPct(12)),
         _riderRow(context, state),
-        const SizedBox(height: 8),
+        SizedBox(height: context.heightPct(10)),
         if (state.trip?.origin?.address != null)
           Row(
             children: [
-              Icon(Icons.my_location, size: 16, color: AppColors.primary),
-              const SizedBox(width: 6),
-              Expanded(child: Text(state.trip!.origin!.address!)),
+              Icon(Icons.my_location, size: context.widthPct(16), color: AppColors.primary),
+              SizedBox(width: context.widthPct(6)),
+              Expanded(
+                child: Text(state.trip!.origin!.address!,
+                    style: AppTextStyles.bodyMedium(context))),
             ],
           ),
         if (state.trip?.fare != null) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: context.heightPct(12)),
           _FareBreakdown(trip: state.trip!),
         ],
-        const SizedBox(height: 16),
-        // Navigate to pickup via Google Maps
+        SizedBox(height: context.heightPct(16)),
         if (state.trip?.origin != null)
-          OutlinedButton.icon(
-            icon: const Icon(Icons.navigation_outlined),
-            label: const Text('Navigate to Pickup',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: BorderSide(color: AppColors.primary),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () =>
-                _navigateTo(state.trip!.origin!.lat, state.trip!.origin!.lng),
-          ),
-        const SizedBox(height: 12),
+          _navigateButton(context, 'Navigate to Pickup',
+              () => _navigateTo(state.trip!.origin!.lat, state.trip!.origin!.lng)),
+        SizedBox(height: context.heightPct(12)),
         if (!state.arrived) ...[
           if (state.isNearPickup)
-            ElevatedButton(
-              style:
-                  ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            _primaryButton(
+              context,
+              label: 'Arrived at pickup',
+              busy: state.actionInFlight,
               onPressed: state.actionInFlight
                   ? null
                   : () => context.read<DriverTripCubit>().markArrived(),
-              child: state.actionInFlight
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Text('Arrived at pickup'),
             )
           else
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: EdgeInsets.symmetric(vertical: context.heightPct(12)),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: AppColors.grey100,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(context.widthPct(14)),
               ),
               child: Text(
                 'Get within ${kArrivalGeofenceMeters.toStringAsFixed(0)}m of '
                 'the pickup point to confirm arrival',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: AppTextStyles.bodySmall(context)
+                    .copyWith(color: AppColors.textSecondary),
               ),
             ),
         ] else ...[
           _WaitTimer(state: state),
-          const SizedBox(height: 12),
+          SizedBox(height: context.heightPct(12)),
           _pinEntry(context, state),
         ],
-        const SizedBox(height: 8),
+        SizedBox(height: context.heightPct(8)),
         Center(child: _cancelButton(context)),
       ],
     );
@@ -334,24 +398,32 @@ class _DriverTripScreenState extends State<DriverTripScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text("Enter the rider's 4-digit PIN to start"),
-        const SizedBox(height: 10),
+        Text("Enter the rider's 4-digit PIN to start",
+            style: AppTextStyles.bodyMedium(context)),
+        SizedBox(height: context.heightPct(10)),
         TextField(
           controller: _pinController,
           keyboardType: TextInputType.number,
           maxLength: 4,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 24, letterSpacing: 12),
+          style: TextStyle(fontSize: context.fontPct(26), letterSpacing: 12, fontWeight: FontWeight.bold),
           decoration: InputDecoration(
             counterText: '',
             errorText: state.pinError,
-            border: const OutlineInputBorder(),
+            filled: true,
+            fillColor: AppColors.grey50,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(context.widthPct(14)),
+              borderSide: BorderSide.none,
+            ),
             hintText: '••••',
           ),
         ),
-        const SizedBox(height: 12),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+        SizedBox(height: context.heightPct(12)),
+        _primaryButton(
+          context,
+          label: 'Start Trip',
+          busy: state.actionInFlight,
           onPressed: state.actionInFlight
               ? null
               : () {
@@ -360,13 +432,6 @@ class _DriverTripScreenState extends State<DriverTripScreen>
                     context.read<DriverTripCubit>().startTrip(pin);
                   }
                 },
-          child: state.actionInFlight
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white))
-              : const Text('Start Trip'),
         ),
       ],
     );
@@ -377,46 +442,30 @@ class _DriverTripScreenState extends State<DriverTripScreen>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Trip in progress',
-            style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
+        Text('Trip in progress', style: AppTextStyles.h3(context)),
+        SizedBox(height: context.heightPct(8)),
         if (state.trip?.destination?.address != null)
           Row(
             children: [
-              Icon(Icons.location_on, size: 16, color: AppColors.darkRed),
-              const SizedBox(width: 6),
-              Expanded(child: Text(state.trip!.destination!.address!)),
+              Icon(Icons.location_on, size: context.widthPct(16), color: AppColors.darkRed),
+              SizedBox(width: context.widthPct(6)),
+              Expanded(
+                  child: Text(state.trip!.destination!.address!,
+                      style: AppTextStyles.bodyMedium(context))),
             ],
           ),
-        const SizedBox(height: 12),
+        SizedBox(height: context.heightPct(12)),
         if (state.trip?.destination != null)
-          OutlinedButton.icon(
-            icon: const Icon(Icons.navigation_outlined),
-            label: const Text('Navigate to Destination',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: BorderSide(color: AppColors.primary),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () => _navigateTo(
-                state.trip!.destination!.lat, state.trip!.destination!.lng),
-          ),
-        const SizedBox(height: 12),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+          _navigateButton(context, 'Navigate to Destination',
+              () => _navigateTo(state.trip!.destination!.lat, state.trip!.destination!.lng)),
+        SizedBox(height: context.heightPct(12)),
+        _primaryButton(
+          context,
+          label: 'Complete trip',
+          busy: state.actionInFlight,
           onPressed: state.actionInFlight
               ? null
               : () => context.read<DriverTripCubit>().complete(),
-          child: state.actionInFlight
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white))
-              : const Text('Complete trip'),
         ),
       ],
     );
@@ -427,17 +476,12 @@ class _DriverTripScreenState extends State<DriverTripScreen>
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.check_circle, color: Colors.green, size: 44),
-          const SizedBox(height: 10),
-          const Text('Thanks for your feedback!'),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => context.go('/driver/home'),
-              child: const Text('Done'),
-            ),
-          ),
+          Icon(Icons.check_circle_rounded, color: AppColors.success, size: context.widthPct(44)),
+          SizedBox(height: context.heightPct(10)),
+          Text('Thanks for your feedback!', style: AppTextStyles.h3(context)),
+          SizedBox(height: context.heightPct(16)),
+          _primaryButton(context,
+              label: 'Done', onPressed: () => context.go('/driver/home')),
         ],
       );
     }
@@ -446,45 +490,65 @@ class _DriverTripScreenState extends State<DriverTripScreen>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.check_circle, color: Colors.green, size: 40),
-        const SizedBox(height: 8),
-        Text('Trip completed',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge),
+        Center(
+          child: Icon(Icons.check_circle_rounded, color: AppColors.success, size: context.widthPct(40)),
+        ),
+        SizedBox(height: context.heightPct(8)),
+        Text('Trip completed', textAlign: TextAlign.center, style: AppTextStyles.h3(context)),
         if (fare != null) ...[
-          const SizedBox(height: 6),
+          SizedBox(height: context.heightPct(6)),
           Center(
-            child: Text('You earned EGP ${fare.toStringAsFixed(2)}',
-                style: Theme.of(context).textTheme.titleMedium),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('You earned ', style: AppTextStyles.bodyLarge(context)),
+                AnimatedFareText(
+                  value: fare,
+                  style: TextStyle(
+                    fontSize: context.fontPct(20),
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: context.heightPct(10)),
           _FareBreakdown(trip: state.trip!),
         ],
-        const SizedBox(height: 16),
-        const Text('Rate your rider'),
-        const SizedBox(height: 8),
+        SizedBox(height: context.heightPct(16)),
+        Text('Rate your rider', style: AppTextStyles.bodyLarge(context)),
+        SizedBox(height: context.heightPct(8)),
         Center(
           child: RatingBar.builder(
             initialRating: _rating.toDouble(),
             minRating: 1,
             allowHalfRating: false,
             itemCount: 5,
-            itemBuilder: (context, _) =>
-                const Icon(Icons.star, color: Colors.amber),
+            itemBuilder: (context, _) => Icon(Icons.star_rounded, color: AppColors.warning),
             onRatingUpdate: (v) => _rating = v.toInt(),
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: context.heightPct(12)),
         TextField(
           controller: _commentController,
-          decoration: const InputDecoration(
+          style: AppTextStyles.bodyMedium(context),
+          decoration: InputDecoration(
             hintText: 'Add a comment (optional)',
-            border: OutlineInputBorder(),
+            hintStyle: AppTextStyles.bodyMedium(context).copyWith(color: AppColors.textSecondary),
+            filled: true,
+            fillColor: AppColors.grey50,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(context.widthPct(12)),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
-        const SizedBox(height: 14),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+        SizedBox(height: context.heightPct(14)),
+        _primaryButton(
+          context,
+          label: 'Submit rating',
+          busy: state.actionInFlight,
           onPressed: state.actionInFlight
               ? null
               : () => context.read<DriverTripCubit>().rate(
@@ -493,13 +557,6 @@ class _DriverTripScreenState extends State<DriverTripScreen>
                         ? null
                         : _commentController.text.trim(),
                   ),
-          child: state.actionInFlight
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white))
-              : const Text('Submit rating'),
         ),
       ],
     );
@@ -510,34 +567,42 @@ class _DriverTripScreenState extends State<DriverTripScreen>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.info_outline, color: AppColors.darkRed, size: 40),
-        const SizedBox(height: 10),
+        Center(
+          child: Container(
+            padding: EdgeInsets.all(context.widthPct(14)),
+            decoration: BoxDecoration(
+              color: AppColors.darkRed.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.info_outline_rounded, color: AppColors.darkRed, size: context.widthPct(30)),
+          ),
+        ),
+        SizedBox(height: context.heightPct(10)),
         Text(
           state.status == TripStatus.cancelled
               ? 'This trip was cancelled'
               : 'Trip ended',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium,
+          style: AppTextStyles.h3(context),
         ),
         if (state.trip?.cancelReason != null) ...[
-          const SizedBox(height: 6),
+          SizedBox(height: context.heightPct(6)),
           Text('Reason: ${state.trip!.cancelReason}',
-              textAlign: TextAlign.center),
+              textAlign: TextAlign.center, style: AppTextStyles.bodyMedium(context)),
         ],
         if (state.compensationPaid != null) ...[
-          const SizedBox(height: 10),
+          SizedBox(height: context.heightPct(10)),
           Text(
             'You earned EGP ${state.compensationPaid!.toStringAsFixed(0)} '
             'no-show compensation',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold),
+            style: AppTextStyles.bodyMedium(context)
+                .copyWith(color: AppColors.success, fontWeight: FontWeight.bold),
           ),
         ],
-        const SizedBox(height: 16),
-        ElevatedButton(
-          onPressed: () => context.go('/driver/home'),
-          child: const Text('Back to dispatch'),
-        ),
+        SizedBox(height: context.heightPct(16)),
+        _primaryButton(context,
+            label: 'Back to dispatch', onPressed: () => context.go('/driver/home')),
       ],
     );
   }
@@ -561,32 +626,30 @@ class _FareBreakdown extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(context.widthPct(14)),
       decoration: BoxDecoration(
-        color: AppColors.grey100,
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.grey50,
+        borderRadius: BorderRadius.circular(context.widthPct(14)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _fareRow('Base price', basePrice),
+          _fareRow(context, 'Base price', basePrice),
           if (pickupSurcharge > 0) ...[
-            const SizedBox(height: 4),
-            _fareRow('Pickup surcharge', pickupSurcharge),
+            SizedBox(height: context.heightPct(4)),
+            _fareRow(context, 'Pickup surcharge', pickupSurcharge),
           ],
-          const Divider(height: 16),
-          _fareRow('Total', total, bold: true),
+          Divider(height: context.heightPct(18), color: AppColors.grey200),
+          _fareRow(context, 'Total', total, bold: true),
         ],
       ),
     );
   }
 
-  Widget _fareRow(String label, double value, {bool bold = false}) {
-    final style = TextStyle(
-      fontSize: bold ? 14 : 12,
-      fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-      color: bold ? AppColors.textPrimary : AppColors.textSecondary,
-    );
+  Widget _fareRow(BuildContext context, String label, double value, {bool bold = false}) {
+    final style = bold
+        ? AppTextStyles.bodyMedium(context).copyWith(fontWeight: FontWeight.w800)
+        : AppTextStyles.bodySmall(context).copyWith(color: AppColors.textSecondary);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -641,24 +704,24 @@ class _WaitTimerState extends State<_WaitTimer> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(context.widthPct(14)),
       decoration: BoxDecoration(
         color: freeToCancel
             ? AppColors.error.withValues(alpha: 0.08)
             : AppColors.grey100,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(context.widthPct(14)),
       ),
       child: Column(
         children: [
           Text('Waiting for rider',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          const SizedBox(height: 4),
+              style: AppTextStyles.bodySmall(context).copyWith(color: AppColors.textSecondary)),
+          SizedBox(height: context.heightPct(4)),
           Text(
             _format(elapsed),
             style: TextStyle(
-                fontSize: 28, fontWeight: FontWeight.w900, color: color),
+                fontSize: context.fontPct(28), fontWeight: FontWeight.w900, color: color),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: context.heightPct(4)),
           Text(
             freeToCancel
                 ? "You can now cancel for free — you'll earn "
@@ -666,8 +729,7 @@ class _WaitTimerState extends State<_WaitTimer> {
                 : "If the rider doesn't show, you can cancel free of charge "
                     'after 3 minutes.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
+            style: AppTextStyles.bodySmall(context).copyWith(
               color: freeToCancel ? AppColors.error : AppColors.textSecondary,
               fontWeight: freeToCancel ? FontWeight.bold : FontWeight.normal,
             ),

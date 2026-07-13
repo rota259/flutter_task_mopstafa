@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/pressable_scale.dart';
 import '../../../../injection_container.dart';
 import 'package:go_router/go_router.dart';
 import '../../../trips/data/models/trip_model.dart';
@@ -93,7 +94,7 @@ class _DriverEarningsViewState extends State<DriverEarningsView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       bottomNavigationBar: const DriverBottomNav(activeIndex: 1),
       body: SafeArea(
         child: Column(
@@ -206,29 +207,32 @@ class _DriverEarningsViewState extends State<DriverEarningsView> {
           Row(
             children: [
               Expanded(
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: EdgeInsets.symmetric(
-                        vertical: context.heightPct(16)),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                child: PressableScale(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      elevation: 0,
+                      padding: EdgeInsets.symmetric(
+                          vertical: context.heightPct(16)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(context.widthPct(50))),
+                    ),
+                    onPressed: () => context.push('/driver/payment'),
+                    child: Text('Withdraw',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16)),
                   ),
-                  onPressed: () => context.push('/driver/payment'),
-                  child: Text('Withdraw',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16)),
                 ),
               ),
               SizedBox(width: context.widthPct(12)),
               Container(
                 padding: EdgeInsets.all(context.widthPct(14)),
                 decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.grey200),
-                    borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.receipt_long_outlined, color: Colors.black),
+                    color: AppColors.grey50,
+                    borderRadius: BorderRadius.circular(context.widthPct(16))),
+                child: Icon(Icons.receipt_long_outlined, color: AppColors.textPrimary),
               ),
             ],
           ),
@@ -392,9 +396,9 @@ class _DriverEarningsViewState extends State<DriverEarningsView> {
     final dateStr = d.date.isNotEmpty ? d.date : null;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.widthPct(24))),
       ),
       builder: (ctx) {
         return Padding(

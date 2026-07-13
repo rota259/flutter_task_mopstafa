@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/pressable_scale.dart';
 import '../../data/models/trip_model.dart';
 
 /// A single trip rendered as its own self-contained, tappable card. Shared by
@@ -20,16 +21,18 @@ class TripHistoryCard extends StatelessWidget {
     final statusColor = cancelled ? AppColors.error : AppColors.success;
     final when = '${trip.date}${trip.time.isNotEmpty ? ', ${trip.time}' : ''}';
 
-    return Container(
+    return PressableScale(
+      enabled: onTap != null,
+      child: Container(
       margin: EdgeInsets.only(bottom: context.heightPct(16)),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(context.widthPct(12)),
-        boxShadow: const [
+        borderRadius: BorderRadius.circular(context.widthPct(20)),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -37,7 +40,7 @@ class TripHistoryCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(context.widthPct(12)),
+          borderRadius: BorderRadius.circular(context.widthPct(20)),
           child: Padding(
             padding: EdgeInsets.all(context.widthPct(16)),
             child: Column(
@@ -130,6 +133,7 @@ class TripHistoryCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
