@@ -2,14 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:latlong2/latlong.dart';
+import '../../../core/services/local_cache.dart';
 import '../../../core/services/location_service.dart';
 import '../../trip/data/repos/maps_repo.dart';
 import 'home_state.dart';
 
 class HomeCubit extends Cubit<HomeState> {
   final MapsRepo _mapsRepo;
+  final LocalCache _cache;
 
-  HomeCubit(this._mapsRepo) : super(HomeInitial()) {
+  static const _savedLocationsCacheKey = 'saved_locations';
+
+  HomeCubit(this._mapsRepo, this._cache) : super(HomeInitial()) {
     _loadInitialData();
   }
 
@@ -31,21 +35,31 @@ class HomeCubit extends Cubit<HomeState> {
     unawaited(loadSavedLocations());
   }
 
-  /// Loads the rider's saved Home/Work addresses from the backend so the
-  /// Where-To sheet's tiles have real, usable coordinates.
+  /// Loads the rider's saved locations with a stale-while-revalidate pattern:
+  /// show the cached list instantly, then refresh from the backend and update.
   Future<void> loadSavedLocations() async {
+    // 1) Instant: last-known saved locations from the (per-user) local cache.
+    //    Emit the cached list even when empty — on a fresh login this clears any
+    //    previous account's in-memory list so a new user never sees stale data.
+    final cached = _cache
+        .readList(_savedLocationsCacheKey)
+        .map(SavedLocation.fromJson)
+        .whereType<SavedLocation>()
+        .toList();
+    _update(savedLocations: cached);
+
+    // 2) Revalidate: authoritative list from the backend, then persist it.
     try {
       final saved = await _mapsRepo.getSavedLocations();
-      _update(
-        savedHomeAddress: saved['home']?.address,
-        savedHomeCoords: saved['home']?.coordinates,
-        savedWorkAddress: saved['work']?.address,
-        savedWorkCoords: saved['work']?.coordinates,
-      );
+      _update(savedLocations: saved);
+      await _cacheSaved(saved);
     } catch (_) {
-      // Non-fatal — the rider can still use the app without saved addresses.
+      // Non-fatal — keep showing cached addresses if the refresh fails.
     }
   }
+
+  Future<void> _cacheSaved(List<SavedLocation> list) =>
+      _cache.write(_savedLocationsCacheKey, list.map((e) => e.toJson()).toList());
 
   HomeLoaded? get _loaded => state is HomeLoaded ? state as HomeLoaded : null;
 
@@ -54,10 +68,7 @@ class HomeCubit extends Cubit<HomeState> {
     Object? pickupCoords = _keep,
     Object? selectedDestination = _keep,
     Object? selectedDestinationCoords = _keep,
-    Object? savedHomeAddress = _keep,
-    Object? savedHomeCoords = _keep,
-    Object? savedWorkAddress = _keep,
-    Object? savedWorkCoords = _keep,
+    Object? savedLocations = _keep,
   }) {
     final s = _loaded;
     if (s == null) return;
@@ -75,18 +86,9 @@ class HomeCubit extends Cubit<HomeState> {
       selectedDestinationCoords: selectedDestinationCoords == _keep
           ? s.selectedDestinationCoords
           : selectedDestinationCoords as LatLng?,
-      savedHomeAddress: savedHomeAddress == _keep
-          ? s.savedHomeAddress
-          : savedHomeAddress as String?,
-      savedHomeCoords: savedHomeCoords == _keep
-          ? s.savedHomeCoords
-          : savedHomeCoords as LatLng?,
-      savedWorkAddress: savedWorkAddress == _keep
-          ? s.savedWorkAddress
-          : savedWorkAddress as String?,
-      savedWorkCoords: savedWorkCoords == _keep
-          ? s.savedWorkCoords
-          : savedWorkCoords as LatLng?,
+      savedLocations: savedLocations == _keep
+          ? s.savedLocations
+          : savedLocations as List<SavedLocation>,
     ));
   }
 
@@ -110,32 +112,44 @@ class HomeCubit extends Cubit<HomeState> {
   /// Clear the custom pickup → reverts to current GPS.
   void clearPickup() => _update(pickupAddress: null, pickupCoords: null);
 
-  /// Saves the rider's Home address (locally + persisted to the backend) so
-  /// re-selecting it later carries real coordinates, not just a label.
+  /// Create-or-update a saved location by [label] (e.g. 'home', 'work', or a
+  /// custom label like 'gym'). Persists to the backend and refreshes state
+  /// from the authoritative list it returns. Throws [ApiError] on failure so
+  /// the UI can surface it.
+  Future<void> saveLocation({
+    required String label,
+    required String address,
+    required LatLng coords,
+  }) async {
+    final updated = await _mapsRepo.upsertSavedLocation(
+      label: label.trim(),
+      address: address,
+      coordinates: coords,
+    );
+    _update(savedLocations: updated);
+    await _cacheSaved(updated);
+  }
+
+  /// Deletes a saved location by label and refreshes state from the returned
+  /// list. Throws [ApiError] on failure.
+  Future<void> deleteLocation(String label) async {
+    final updated = await _mapsRepo.deleteSavedLocation(label);
+    _update(savedLocations: updated);
+    await _cacheSaved(updated);
+  }
+
+  // Kept for the existing Set-Home / Set-Work search flows.
   Future<void> saveHomeAddress({
     required String address,
     required LatLng coords,
-  }) async {
-    _update(savedHomeAddress: address, savedHomeCoords: coords);
-    await _mapsRepo.upsertSavedLocation(
-      label: 'home',
-      address: address,
-      coordinates: coords,
-    );
-  }
+  }) =>
+      saveLocation(label: 'home', address: address, coords: coords);
 
-  /// Saves the rider's Work address the same way.
   Future<void> saveWorkAddress({
     required String address,
     required LatLng coords,
-  }) async {
-    _update(savedWorkAddress: address, savedWorkCoords: coords);
-    await _mapsRepo.upsertSavedLocation(
-      label: 'work',
-      address: address,
-      coordinates: coords,
-    );
-  }
+  }) =>
+      saveLocation(label: 'work', address: address, coords: coords);
 }
 
 /// Sentinel so [HomeCubit._update] can distinguish "keep" from "set to null".

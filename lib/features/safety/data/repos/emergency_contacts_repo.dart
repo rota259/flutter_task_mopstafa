@@ -3,18 +3,26 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/services/session_manager.dart';
 import '../models/emergency_contact_model.dart';
 
 /// Persists the rider's trusted emergency contacts on-device (SharedPreferences)
 /// as a JSON-encoded list. Purely local — these numbers are only ever used to
 /// open a prefilled WhatsApp/dialer intent from this device, they are never
 /// transmitted to our backend.
+///
+/// The storage key is namespaced by the current user id so trusted contacts
+/// never bleed across different accounts sharing the same device.
 class EmergencyContactsRepo {
-  static const _kContacts = 'safety_emergency_contacts';
+  static const _kContactsBase = 'safety_emergency_contacts';
 
   final SharedPreferences _prefs;
+  final SessionManager _session;
 
-  EmergencyContactsRepo(this._prefs);
+  EmergencyContactsRepo(this._prefs, this._session);
+
+  String get _kContacts =>
+      '${_kContactsBase}_${_session.currentUserId ?? 'anon'}';
 
   List<EmergencyContactModel> getAll() {
     final raw = _prefs.getString(_kContacts);

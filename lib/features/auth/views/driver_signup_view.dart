@@ -11,6 +11,7 @@ import '../../../core/widgets/pressable_scale.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../data/models/auth_model.dart';
+import 'verify_otp_view.dart';
 import 'widgets/auth_nav.dart';
 
 /// Driver sign-up: rider fields + licenseNumber + vehicleInfo
@@ -79,8 +80,16 @@ class _DriverSignupViewState extends State<DriverSignupView> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is Authenticated) {
-          routeByRole(context, state.user);
+        if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+        if (state is OtpRequired) {
+          context.push(
+            '/verify-otp',
+            extra: OtpArgs(
+              userId: state.userId,
+              email: state.email,
+              isDriver: state.isDriver,
+            ),
+          );
         } else if (state is AuthFailure) {
           showAuthError(context, state.message);
         }

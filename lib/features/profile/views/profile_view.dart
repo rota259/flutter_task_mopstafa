@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 import '../../../injection_container.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/cubit/auth_state.dart';
@@ -66,6 +67,9 @@ class _ProfileViewState extends State<ProfileView> {
       ),
       body: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, state) {
+          // No cached user yet (first launch) — show a shimmer skeleton rather
+          // than a half-empty page while /me resolves.
+          if (state is AuthLoading) return const _ProfileSkeleton();
           final user = state is Authenticated ? state.user : null;
           final name = user?.name ?? 'User';
           final email = user?.email ?? '';
@@ -413,6 +417,40 @@ class _InfoRow extends StatelessWidget {
             indent: context.widthPct(52),
           ),
       ],
+    );
+  }
+}
+
+/// Shimmer placeholder shown on first launch while the profile is fetched
+/// (before any cached user exists).
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(height: context.heightPct(28)),
+          Container(
+            width: context.widthPct(92),
+            height: context.widthPct(92),
+            decoration: BoxDecoration(
+              color: AppColors.grey200,
+              shape: BoxShape.circle,
+            ),
+          ),
+          SizedBox(height: context.heightPct(16)),
+          SkeletonBox(width: context.widthPct(160), height: context.heightPct(18)),
+          SizedBox(height: context.heightPct(10)),
+          SkeletonBox(width: context.widthPct(220), height: context.heightPct(12)),
+          SizedBox(height: context.heightPct(28)),
+          const SkeletonListTile(),
+          const SkeletonListTile(),
+          const SkeletonListTile(),
+        ],
+      ),
     );
   }
 }

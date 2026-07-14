@@ -10,10 +10,12 @@ import 'core/network/api_endpoints.dart';
 import 'core/network/dio_client.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/theme_cubit.dart';
+import 'core/theme/locale_cubit.dart';
 import 'injection_container.dart' as di;
 import 'injection_container.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 import 'features/auth/data/repos/auth_repo.dart';
+import 'core/services/local_cache.dart';
 import 'core/services/session_manager.dart';
 import 'features/home/cubit/home_cubit.dart';
 import 'features/notifications/data/notifications_repo.dart';
@@ -85,9 +87,14 @@ class MyApp extends StatelessWidget {
         BlocProvider<NotificationsCubit>(
           create: (_) => NotificationsCubit(sl<NotificationsRepo>()),
         ),
-        BlocProvider<TripsCubit>(create: (_) => TripsCubit(sl<TripsRepo>())),
+        BlocProvider<TripsCubit>(
+          create: (_) => TripsCubit(sl<TripsRepo>(), sl<LocalCache>()),
+        ),
         BlocProvider<ThemeCubit>(
           create: (_) => ThemeCubit(sl<SessionManager>())..hydrate(),
+        ),
+        BlocProvider<LocaleCubit>(
+          create: (_) => LocaleCubit(sl<SessionManager>())..hydrate(),
         ),
         BlocProvider<DriverEarningsCubit>(
           create: (_) => DriverEarningsCubit(sl<DriverEarningsRepo>()),
@@ -98,13 +105,14 @@ class MyApp extends StatelessWidget {
       ],
       child: BlocBuilder<ThemeCubit, ThemeMode>(
         builder: (context, themeMode) {
+          final locale = context.watch<LocaleCubit>().state;
           return MaterialApp.router(
             debugShowCheckedModeBanner: false,
             title: AppStrings.appName,
             themeMode: themeMode,
             // Arabic-first market (Egypt) with English fallback; RTL is handled
             // automatically by MaterialApp based on the active locale.
-            locale: const Locale('ar'),
+            locale: locale,
             supportedLocales: const [Locale('ar'), Locale('en')],
             localizationsDelegates: const [
               GlobalMaterialLocalizations.delegate,

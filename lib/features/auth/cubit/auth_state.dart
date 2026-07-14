@@ -32,6 +32,23 @@ class Unauthenticated extends AuthState {
   const Unauthenticated();
 }
 
+/// Registration succeeded and an OTP was emailed. The user must enter the code
+/// on the verify-otp screen before the account is usable. Carries what that
+/// screen needs to verify/resend and route on success.
+class OtpRequired extends AuthState {
+  final String userId;
+  final String email;
+  final bool isDriver;
+  const OtpRequired({
+    required this.userId,
+    required this.email,
+    required this.isDriver,
+  });
+
+  @override
+  List<Object?> get props => [userId, email, isDriver];
+}
+
 class AuthFailure extends AuthState {
   final String message;
   const AuthFailure(this.message);

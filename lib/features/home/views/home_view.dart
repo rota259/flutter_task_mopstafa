@@ -36,6 +36,10 @@ class _HomeViewState extends State<HomeView> {
     // Rider is authenticated by the time HomeView is reachable — safe to
     // fetch the bell badge count here (unlike at app startup).
     context.read<NotificationsCubit>().load();
+    // Reload saved locations for the *current* user. HomeCubit is app-global
+    // (lives across logins), so this guarantees a freshly signed-in account
+    // sees its own saved places, not the previous user's.
+    context.read<HomeCubit>().loadSavedLocations();
   }
 
   @override

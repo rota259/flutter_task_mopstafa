@@ -1,4 +1,5 @@
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/network/api_error.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/repository_base.dart';
 import '../../../../core/services/session_manager.dart';
@@ -27,7 +28,11 @@ class AuthRepo with RepositoryBase {
     });
   }
 
-  Future<AuthSession> registerRider({
+  /// Registers a rider and returns the new user's id. The backend does NOT log
+  /// the user in here — it emails a 6-digit OTP and requires POST /verify-otp
+  /// before login is permitted (login 403s while `isVerified` is false). The
+  /// caller must proceed to the OTP screen with the returned userId.
+  Future<String> registerRider({
     required String name,
     required String phone,
     required String email,
@@ -37,18 +42,19 @@ class AuthRepo with RepositoryBase {
       final res = await _client.dio.post(
         ApiEndpoints.register,
         data: {
-          'name': name,
+          // Backend validator requires `fullName` (not `name`).
+          'fullName': name,
           'phone': phone,
           'email': email,
           'password': password,
           'role': 'rider',
         },
       );
-      return _afterRegister(res.data, email: email, password: password);
+      return _extractUserId(res.data);
     });
   }
 
-  Future<AuthSession> registerDriver({
+  Future<String> registerDriver({
     required String name,
     required String phone,
     required String email,
@@ -60,7 +66,7 @@ class AuthRepo with RepositoryBase {
       final res = await _client.dio.post(
         ApiEndpoints.register,
         data: {
-          'name': name,
+          'fullName': name,
           'phone': phone,
           'email': email,
           'password': password,
@@ -69,7 +75,43 @@ class AuthRepo with RepositoryBase {
           'vehicleInfo': vehicleInfo.toJson(),
         },
       );
-      return _afterRegister(res.data, email: email, password: password);
+      return _extractUserId(res.data);
+    });
+  }
+
+  /// POST /api/auth/verify-otp — confirms the emailed code, which flips
+  /// `isVerified` and returns access+refresh tokens plus a minimal user. We
+  /// persist the token, then hydrate the full profile via [me] (verify-otp only
+  /// echoes {_id, fullName, role}).
+  Future<AuthSession> verifyOtp({
+    required String userId,
+    required String otp,
+  }) {
+    return guard(() async {
+      final res = await _client.dio.post(
+        ApiEndpoints.verifyOtp,
+        data: {'userId': userId, 'otp': otp},
+      );
+      final session = AuthSession.fromJson(_asMap(res.data));
+      await _persist(session);
+      try {
+        final full = await me();
+        return AuthSession(token: session.token, user: full);
+      } catch (_) {
+        // Profile hydration is best-effort; the minimal user is enough to
+        // route by role and never leaves the flow stuck.
+        return session;
+      }
+    });
+  }
+
+  /// POST /api/auth/resend-otp — regenerates and re-emails the code.
+  Future<void> resendOtp({required String userId}) {
+    return guard(() async {
+      await _client.dio.post(
+        ApiEndpoints.resendOtp,
+        data: {'userId': userId},
+      );
     });
   }
 
@@ -100,19 +142,24 @@ class AuthRepo with RepositoryBase {
 
   // ── helpers ───────────────────────────────────────────────────────────────
 
-  /// Some backends return a token on register; others require a follow-up
-  /// login. Handle both: if no token came back, log in to obtain one.
-  Future<AuthSession> _afterRegister(
-    dynamic data, {
-    required String email,
-    required String password,
-  }) async {
-    final session = AuthSession.fromJson(_asMap(data));
-    if (session.token.isNotEmpty) {
-      await _persist(session);
-      return session;
+  /// Pulls the new user's id out of the register response, tolerant to the
+  /// wrapping shape ({data: {userId}} | {userId} | {user: {_id}}).
+  String _extractUserId(dynamic data) {
+    final map = _asMap(data);
+    final id = map.str([
+      'userId',
+      'data.userId',
+      'id',
+      '_id',
+      'data.id',
+      'data._id',
+      'user._id',
+      'data.user._id',
+    ]);
+    if (id == null || id.isEmpty) {
+      throw ApiError('Registration succeeded but no user id was returned.');
     }
-    return login(email: email, password: password);
+    return id;
   }
 
   Future<void> _persist(AuthSession session) async {

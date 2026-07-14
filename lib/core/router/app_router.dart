@@ -6,6 +6,7 @@ import '../../core/widgets/main_shell.dart';
 import '../../features/auth/views/driver_signup_view.dart';
 import '../../features/auth/views/login_view.dart';
 import '../../features/auth/views/signup_view.dart';
+import '../../features/auth/views/verify_otp_view.dart';
 import '../../features/driver/active_trip/driver_trip_cubit.dart'
     as driver_active;
 import '../../features/driver/active_trip/driver_trip_screen.dart'
@@ -19,6 +20,7 @@ import '../../features/driver/driver_profile/views/driver_profile_view.dart';
 import '../../features/driver/driver_trips/views/driver_trip_history_view.dart';
 import '../../features/help/views/help_support_view.dart';
 import '../../features/home/views/home_view.dart';
+import '../../features/home/views/manage_saved_locations_view.dart';
 import '../../features/home/views/pick_on_map_view.dart';
 import '../../features/home/views/search_location_view.dart';
 import '../../features/notifications/views/notifications_view.dart';
@@ -55,6 +57,12 @@ class AppRouter {
         path: '/signup/driver',
         builder: (context, state) => const DriverSignupView(),
       ),
+      GoRoute(
+        path: '/verify-otp',
+        builder: (context, state) => VerifyOtpView(
+          args: state.extra as OtpArgs,
+        ),
+      ),
 
       // ── Rider live trip tracking (after requesting a trip) ────────────────
       GoRoute(
@@ -78,6 +86,10 @@ class AppRouter {
       GoRoute(
         path: '/home/pick-on-map',
         builder: (context, state) => const PickOnMapView(),
+      ),
+      GoRoute(
+        path: '/saved-locations',
+        builder: (context, state) => const ManageSavedLocationsView(),
       ),
 
       // ── Trip history details (rider & driver) ─────────────────────────────

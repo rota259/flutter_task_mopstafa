@@ -18,6 +18,7 @@ class SessionManager {
   static const _kActiveAccount = 'active_account'; // 'driver' or 'rider'
   static const _kIsOnline = 'driver_is_online';
   static const _kDarkMode = 'dark_mode_enabled';
+  static const _kLocale = 'app_locale'; // 'ar' | 'en'
 
   final FlutterSecureStorage _storage;
 
@@ -31,12 +32,23 @@ class SessionManager {
   /// async disk read on every single request. Hydrated by [bootstrap].
   String? _cachedToken;
 
+  /// In-memory id of the currently signed-in user. Used to namespace per-user
+  /// local data (caches, emergency contacts) so a different account on the same
+  /// device can never read stale data. Hydrated by [bootstrap], kept in sync by
+  /// [saveUser]/[clear] and the account swaps.
+  String? _cachedUserId;
+
   String? get cachedToken => _cachedToken;
   bool get isLoggedIn => _cachedToken != null && _cachedToken!.isNotEmpty;
 
-  /// Call once at app start to warm the in-memory token cache.
+  /// Current user id, or null when logged out. Callers use this to build
+  /// per-user storage keys (see [LocalCache], [EmergencyContactsRepo]).
+  String? get currentUserId => _cachedUserId;
+
+  /// Call once at app start to warm the in-memory token + user-id caches.
   Future<void> bootstrap() async {
     _cachedToken = await _storage.read(key: _kToken);
+    _cachedUserId = _extractUserId(await readUser());
   }
 
   Future<void> saveToken(String token) async {
@@ -49,7 +61,16 @@ class SessionManager {
   }
 
   Future<void> saveUser(Map<String, dynamic> userJson) async {
+    _cachedUserId = _extractUserId(userJson);
     await _storage.write(key: _kUser, value: jsonEncode(userJson));
+  }
+
+  /// Pull the user id out of a stored user map, tolerant to id/_id/userId.
+  String? _extractUserId(Map<String, dynamic>? user) {
+    if (user == null) return null;
+    final v = user['id'] ?? user['_id'] ?? user['userId'];
+    final s = v?.toString();
+    return (s == null || s.isEmpty) ? null : s;
   }
 
   Future<Map<String, dynamic>?> readUser() async {
@@ -111,6 +132,7 @@ class SessionManager {
       await _storage.write(key: _kUser, value: riderUserRaw);
     }
     await _storage.write(key: _kActiveAccount, value: 'rider');
+    _cachedUserId = _extractUserId(await readUser());
   }
 
   Future<void> swapToDriver() async {
@@ -134,6 +156,7 @@ class SessionManager {
       await _storage.write(key: _kUser, value: driverUserRaw);
     }
     await _storage.write(key: _kActiveAccount, value: 'driver');
+    _cachedUserId = _extractUserId(await readUser());
   }
 
   String? get activeAccount => _cachedToken; // token presence = logged in
@@ -157,6 +180,16 @@ class SessionManager {
   Future<bool> readDarkMode() async {
     final raw = await _storage.read(key: _kDarkMode);
     return raw == 'true';
+  }
+
+  // ── Language preference (device-local) ──────────────────────────────
+  Future<void> saveLocale(String languageCode) async {
+    await _storage.write(key: _kLocale, value: languageCode);
+  }
+
+  /// Persisted language code ('ar' | 'en'), or null if never set.
+  Future<String?> readLocale() async {
+    return _storage.read(key: _kLocale);
   }
 
   // ── Wallet / Bank (persisted locally until backend supports it) ──────
@@ -276,9 +309,16 @@ class SessionManager {
     return total;
   }
 
-  /// Wipe everything — called on logout, account deletion and 401.
+  /// Wipe the active session — called on logout, account deletion and 401.
+  ///
+  /// NOTE: this deletes the session (token + cached user) but deliberately does
+  /// NOT delete per-user namespaced data (saved-locations/trip-history caches,
+  /// emergency contacts). Those stay keyed by user id so the account keeps its
+  /// data if it signs back in later, while a *different* account never reads it
+  /// (its keys carry a different user id).
   Future<void> clear() async {
     _cachedToken = null;
+    _cachedUserId = null;
     await _storage.delete(key: _kToken);
     await _storage.delete(key: _kUser);
     await _storage.delete(key: _kOnlineTracking);

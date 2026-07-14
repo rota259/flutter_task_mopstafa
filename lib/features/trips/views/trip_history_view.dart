@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 import '../cubit/trips_cubit.dart';
 import '../cubit/trips_state.dart';
 import 'widgets/trip_history_card.dart';
@@ -36,7 +38,7 @@ class _TripHistoryViewState extends State<TripHistoryView> {
       body: BlocBuilder<TripsCubit, TripsState>(
         builder: (context, state) {
           if (state is TripsLoading || state is TripsInitial) {
-            return const Center(child: CircularProgressIndicator());
+            return const SkeletonList(itemCount: 7);
           }
           if (state is TripsError) {
             return Center(
@@ -56,9 +58,12 @@ class _TripHistoryViewState extends State<TripHistoryView> {
           if (state is TripsLoaded) {
             final trips = state.trips;
             if (trips.isEmpty) {
-              return Center(
-                child: Text('No recent trips',
-                    style: AppTextStyles.bodyLarge(context)),
+              return const EmptyState(
+                icon: Icons.route_outlined,
+                title: 'No trips yet',
+                message:
+                    'Your completed rides will show up here. Book your first '
+                    'trip to get started!',
               );
             }
             return RefreshIndicator(

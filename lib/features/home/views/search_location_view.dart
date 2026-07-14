@@ -12,6 +12,7 @@ import '../../map/data/repos/places_repo.dart';
 import '../../trip/data/repos/maps_repo.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
+import 'widgets/save_location_sheet.dart';
 
 class SearchLocationView extends StatefulWidget {
   final String locationType;
@@ -120,9 +121,51 @@ class _SearchLocationViewState extends State<SearchLocationView> {
     } else if (widget.locationType == 'work') {
       await cubit.saveWorkAddress(address: address, coords: picked);
     } else {
+      // Destination pick: offer to save the point under a label, then use it.
+      final label = await showSaveLocationLabelSheet(context, address: address);
+      if (label != null && mounted) {
+        try {
+          await cubit.saveLocation(label: label, address: address, coords: picked);
+        } on ApiError catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(e.message)));
+          }
+        }
+      }
       cubit.selectDestination(address, coords: picked);
     }
     if (mounted) context.pop();
+  }
+
+  void _onSavedTap(SavedLocation loc) {
+    context.read<HomeCubit>().selectDestination(
+          loc.address,
+          coords: loc.coordinates,
+        );
+    context.pop();
+  }
+
+  String _labelTitle(String label) {
+    switch (label.toLowerCase()) {
+      case 'home':
+        return 'Home';
+      case 'work':
+        return 'Work';
+      default:
+        return label[0].toUpperCase() + label.substring(1);
+    }
+  }
+
+  IconData _labelIcon(String label) {
+    switch (label.toLowerCase()) {
+      case 'home':
+        return Icons.home_outlined;
+      case 'work':
+        return Icons.work_outline;
+      default:
+        return Icons.push_pin_outlined;
+    }
   }
 
   @override
@@ -197,6 +240,52 @@ class _SearchLocationViewState extends State<SearchLocationView> {
                   onTap: _pickOnMap,
                 ),
               ),
+
+              // Saved-location quick-select (destination only). Shown while the
+              // rider hasn't started typing, so it complements — not clutters —
+              // live search results.
+              if (widget.locationType == 'destination' && _results.isEmpty)
+                BlocBuilder<HomeCubit, HomeState>(
+                  builder: (context, state) {
+                    final saved = state is HomeLoaded
+                        ? state.savedLocations
+                        : const <SavedLocation>[];
+                    if (saved.isEmpty) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(context.widthPct(16), 0,
+                              context.widthPct(16), context.heightPct(4)),
+                          child: Text('Saved places',
+                              style: AppTextStyles.bodySmall(context).copyWith(
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.bold,
+                              )),
+                        ),
+                        ...saved.map(
+                          (loc) => ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor:
+                                  AppColors.primary.withValues(alpha: 0.1),
+                              child: Icon(_labelIcon(loc.label),
+                                  color: AppColors.primary),
+                            ),
+                            title: Text(_labelTitle(loc.label),
+                                style: AppTextStyles.bodyLarge(context)
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                            subtitle: Text(loc.address,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.bodySmall(context)),
+                            onTap: () => _onSavedTap(loc),
+                          ),
+                        ),
+                        Divider(color: AppColors.grey200, height: 1),
+                      ],
+                    );
+                  },
+                ),
 
               if (_isLoading) LinearProgressIndicator(color: AppColors.primary),
 

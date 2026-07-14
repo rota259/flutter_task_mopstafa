@@ -21,7 +21,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     return SafetyCubit(
-      EmergencyContactsRepo(prefs),
+      EmergencyContactsRepo(prefs, SessionManager()),
       LiveShareRepo(DioClient(SessionManager())),
     );
   }

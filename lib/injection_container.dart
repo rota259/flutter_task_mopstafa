@@ -8,6 +8,7 @@ import 'package:za2zo2a/features/safety/data/repos/live_share_repo.dart';
 import 'package:za2zo2a/features/wallet/data/wallet_repo.dart';
 
 import 'core/network/dio_client.dart';
+import 'core/services/local_cache.dart';
 import 'core/services/session_manager.dart';
 import 'features/auth/data/repos/auth_repo.dart';
 import 'features/driver/data/driver_repo.dart';
@@ -77,15 +78,19 @@ Future<void> init() async {
   // ── Safety: trusted contacts persisted locally on-device only ─────────────
   final prefs = await SharedPreferences.getInstance();
   sl.registerLazySingleton<SharedPreferences>(() => prefs);
+  // Stale-while-revalidate cache (profile, saved locations, trip history).
+  sl.registerLazySingleton<LocalCache>(
+    () => LocalCache(sl<SharedPreferences>(), sl<SessionManager>()),
+  );
   sl.registerLazySingleton<EmergencyContactsRepo>(
-    () => EmergencyContactsRepo(sl<SharedPreferences>()),
+    () => EmergencyContactsRepo(sl<SharedPreferences>(), sl<SessionManager>()),
   );
   sl.registerLazySingleton<LiveShareRepo>(
     () => LiveShareRepo(sl<DioClient>()),
   );
 
   // ── Cubits ────────────────────────────────────────────────────────────────
-  sl.registerFactory(() => HomeCubit(sl()));
+  sl.registerFactory(() => HomeCubit(sl<MapsRepo>(), sl<LocalCache>()));
   sl.registerFactory(
     () => SafetyCubit(sl<EmergencyContactsRepo>(), sl<LiveShareRepo>()),
   );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../../../core/theme/locale_cubit.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
@@ -93,6 +94,30 @@ class _SettingsViewState extends State<SettingsView> {
                     );
                   },
                 ),
+                Divider(height: 1, color: AppColors.grey100, indent: context.widthPct(64)),
+                BlocBuilder<LocaleCubit, Locale>(
+                  builder: (context, locale) {
+                    return _SettingsTile(
+                      icon: Icons.language_outlined,
+                      iconColor: AppColors.primary,
+                      iconBg: const Color(0xFFFFEBEB),
+                      title: 'Language',
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            locale.languageCode == 'ar' ? 'العربية' : 'English',
+                            style: AppTextStyles.bodySmall(context)
+                                .copyWith(color: AppColors.textSecondary),
+                          ),
+                          Icon(Icons.chevron_right,
+                              color: AppColors.grey400, size: 20),
+                        ],
+                      ),
+                      onTap: () => _showLanguagePicker(context, locale),
+                    );
+                  },
+                ),
               ],
             ),
             // ── Saved Locations
@@ -100,27 +125,12 @@ class _SettingsViewState extends State<SettingsView> {
             _SettingsCard(
               children: [
                 _SettingsTile(
-                  icon: Icons.home_outlined,
+                  icon: Icons.place_outlined,
                   iconColor: Colors.blueGrey,
                   iconBg: AppColors.grey100,
-                  title: 'Add Home',
-                  trailing: Icon(
-                    Icons.add_circle_outline,
-                    color: AppColors.grey400,
-                  ),
-                  onTap: () => context.push('/home/search/home'),
-                ),
-                Divider(height: 1, color: AppColors.grey100, indent: context.widthPct(64)),
-                _SettingsTile(
-                  icon: Icons.work_outline,
-                  iconColor: Colors.blueGrey,
-                  iconBg: AppColors.grey100,
-                  title: 'Add Work',
-                  trailing: Icon(
-                    Icons.add_circle_outline,
-                    color: AppColors.grey400,
-                  ),
-                  onTap: () => context.push('/home/search/work'),
+                  title: 'Manage saved places',
+                  subtitle: 'Home, Work and custom places',
+                  onTap: () => context.push('/saved-locations'),
                 ),
               ],
             ),
@@ -183,12 +193,46 @@ class _SettingsViewState extends State<SettingsView> {
             ),
             SizedBox(height: context.heightPct(24)),
             Text(
-              'ZA2ZO2A VERSION 4.2.0 (BUILD 882)',
+              'ZA2ZO2A VERSION 1.0.0 (BUILD 1)',
               style: AppTextStyles.caption(
                 context,
               ).copyWith(color: AppColors.grey400, letterSpacing: 1.1),
             ),
             SizedBox(height: context.heightPct(32)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLanguagePicker(BuildContext context, Locale current) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(height: context.heightPct(12)),
+            Text('Language',
+                style: AppTextStyles.h3(context)
+                    .copyWith(fontWeight: FontWeight.bold)),
+            SizedBox(height: context.heightPct(8)),
+            for (final opt in const [('ar', 'العربية'), ('en', 'English')])
+              ListTile(
+                title: Text(opt.$2, style: AppTextStyles.bodyLarge(context)),
+                trailing: current.languageCode == opt.$1
+                    ? Icon(Icons.check, color: AppColors.primary)
+                    : null,
+                onTap: () {
+                  context.read<LocaleCubit>().setLocale(Locale(opt.$1));
+                  Navigator.pop(sheetCtx);
+                },
+              ),
+            SizedBox(height: context.heightPct(12)),
           ],
         ),
       ),

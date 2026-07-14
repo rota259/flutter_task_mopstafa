@@ -54,32 +54,27 @@ class MapsRepo with RepositoryBase {
     });
   }
 
-  /// Saved Home/Work addresses (rider). label is "home" | "work".
-  Future<Map<String, SavedLocation>> getSavedLocations() {
+  /// The rider's saved locations (Home, Work, and any custom labels). Returns
+  /// the full list; the backend keys entries by unique [SavedLocation.label].
+  ///
+  /// All three methods return the authoritative, up-to-date list so callers can
+  /// update state without a second round-trip.
+  Future<List<SavedLocation>> getSavedLocations() {
     return guard(() async {
       final res = await _client.dio.get(ApiEndpoints.savedLocations);
-      final data = _asMap(res.data);
-      final list = data['savedLocations'];
-      final result = <String, SavedLocation>{};
-      if (list is List) {
-        for (final item in list) {
-          if (item is Map) {
-            final loc = SavedLocation.fromJson(Map<String, dynamic>.from(item));
-            if (loc != null) result[loc.label] = loc;
-          }
-        }
-      }
-      return result;
+      return _parseSavedLocations(res.data);
     });
   }
 
-  Future<void> upsertSavedLocation({
+  /// Create-or-update a saved location by label. Backend route:
+  /// PUT /api/users/me/saved-locations/:label.
+  Future<List<SavedLocation>> upsertSavedLocation({
     required String label,
     required String address,
     required LatLng coordinates,
   }) {
     return guard(() async {
-      await _client.dio.put(
+      final res = await _client.dio.put(
         ApiEndpoints.savedLocation(label),
         data: {
           'address': address,
@@ -89,7 +84,33 @@ class MapsRepo with RepositoryBase {
           },
         },
       );
+      return _parseSavedLocations(res.data);
     });
+  }
+
+  /// Delete a saved location by label. Backend route:
+  /// DELETE /api/users/me/saved-locations/:label.
+  Future<List<SavedLocation>> deleteSavedLocation(String label) {
+    return guard(() async {
+      final res = await _client.dio.delete(ApiEndpoints.savedLocation(label));
+      return _parseSavedLocations(res.data);
+    });
+  }
+
+  /// Backend wraps every response as {success, message, data:{savedLocations}}.
+  /// Read the nested list (tolerant to an un-wrapped shape too).
+  List<SavedLocation> _parseSavedLocations(dynamic data) {
+    final list = _asMap(data).pick(['data.savedLocations', 'savedLocations']);
+    final result = <SavedLocation>[];
+    if (list is List) {
+      for (final item in list) {
+        if (item is Map) {
+          final loc = SavedLocation.fromJson(Map<String, dynamic>.from(item));
+          if (loc != null) result.add(loc);
+        }
+      }
+    }
+    return result;
   }
 
   Map<String, dynamic> _asMap(dynamic data) =>
@@ -108,6 +129,15 @@ class SavedLocation {
     required this.address,
     required this.coordinates,
   });
+
+  Map<String, dynamic> toJson() => {
+        'label': label,
+        'address': address,
+        'coordinates': {
+          'lat': coordinates.latitude,
+          'lng': coordinates.longitude,
+        },
+      };
 
   static SavedLocation? fromJson(Map<String, dynamic> json) {
     final label = json['label'];

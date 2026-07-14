@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../trip/data/repos/maps_repo.dart';
+
 abstract class HomeState extends Equatable {
   const HomeState();
 
@@ -22,10 +24,10 @@ class HomeLoaded extends HomeState {
 
   final String? selectedDestination;
   final LatLng? selectedDestinationCoords;
-  final String? savedHomeAddress;
-  final LatLng? savedHomeCoords;
-  final String? savedWorkAddress;
-  final LatLng? savedWorkCoords;
+
+  /// All saved locations (Home, Work, and custom labels), keyed by unique
+  /// label on the backend.
+  final List<SavedLocation> savedLocations;
 
   const HomeLoaded({
     this.currentLocation,
@@ -34,10 +36,7 @@ class HomeLoaded extends HomeState {
     this.pickupCoords,
     this.selectedDestination,
     this.selectedDestinationCoords,
-    this.savedHomeAddress,
-    this.savedHomeCoords,
-    this.savedWorkAddress,
-    this.savedWorkCoords,
+    this.savedLocations = const [],
   });
 
   /// The coordinates sent as the trip origin: custom pickup, else current GPS.
@@ -47,6 +46,20 @@ class HomeLoaded extends HomeState {
   String get pickupLabel =>
       pickupAddress ?? currentLocation ?? 'Current Location';
 
+  /// Look up a saved location by (case-insensitive) label.
+  SavedLocation? savedByLabel(String label) {
+    for (final loc in savedLocations) {
+      if (loc.label.toLowerCase() == label.toLowerCase()) return loc;
+    }
+    return null;
+  }
+
+  // Convenience accessors kept so existing Home/Work UI keeps working.
+  String? get savedHomeAddress => savedByLabel('home')?.address;
+  LatLng? get savedHomeCoords => savedByLabel('home')?.coordinates;
+  String? get savedWorkAddress => savedByLabel('work')?.address;
+  LatLng? get savedWorkCoords => savedByLabel('work')?.coordinates;
+
   @override
   List<Object?> get props => [
     currentLocation,
@@ -55,10 +68,7 @@ class HomeLoaded extends HomeState {
     pickupCoords,
     selectedDestination,
     selectedDestinationCoords,
-    savedHomeAddress,
-    savedHomeCoords,
-    savedWorkAddress,
-    savedWorkCoords,
+    savedLocations,
   ];
 }
 

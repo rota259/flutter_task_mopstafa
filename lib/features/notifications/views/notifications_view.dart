@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
 import '../cubit/notifications_cubit.dart';
 import '../cubit/notifications_state.dart';
 import '../data/models/notification_model.dart';
@@ -79,7 +81,7 @@ class _NotificationsViewState extends State<NotificationsView> {
               child: BlocBuilder<NotificationsCubit, NotificationsState>(
                 builder: (context, state) {
                   if (state is NotificationsLoading || state is NotificationsInitial) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const SkeletonList(itemCount: 6);
                   }
                   if (state is NotificationsError) {
                     return Center(
@@ -105,20 +107,12 @@ class _NotificationsViewState extends State<NotificationsView> {
 
                   final loaded = state as NotificationsLoaded;
                   if (loaded.notifications.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.notifications_off_outlined,
-                              color: AppColors.grey300, size: context.widthPct(40)),
-                          SizedBox(height: context.heightPct(8)),
-                          Text(
-                            'No notifications yet',
-                            style: AppTextStyles.bodyMedium(context)
-                                .copyWith(color: AppColors.grey400),
-                          ),
-                        ],
-                      ),
+                    return const EmptyState(
+                      icon: Icons.notifications_none_outlined,
+                      title: 'No notifications yet',
+                      message:
+                          'Trip updates, offers and safety alerts will appear '
+                          'here.',
                     );
                   }
 

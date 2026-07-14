@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
@@ -761,6 +762,8 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       ),
     );
     if (reason != null) {
+      // Confirm-action feedback on an irreversible cancel.
+      HapticFeedback.mediumImpact();
       cubit.cancel(reason: reason);
     }
   }

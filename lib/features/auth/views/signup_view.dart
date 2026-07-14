@@ -10,6 +10,7 @@ import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/pressable_scale.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
+import 'verify_otp_view.dart';
 import 'widgets/auth_nav.dart';
 
 /// Rider sign-up: name, phone, email, password → POST /register (role=rider).
@@ -53,8 +54,18 @@ class _SignupViewState extends State<SignupView> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is Authenticated) {
-          routeByRole(context, state.user);
+        // Only the top-most auth route should react — the shared AuthCubit is
+        // also observed by login/verify-otp mounted beneath/above this one.
+        if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+        if (state is OtpRequired) {
+          context.push(
+            '/verify-otp',
+            extra: OtpArgs(
+              userId: state.userId,
+              email: state.email,
+              isDriver: state.isDriver,
+            ),
+          );
         } else if (state is AuthFailure) {
           showAuthError(context, state.message);
         }

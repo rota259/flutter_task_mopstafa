@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
@@ -262,6 +263,8 @@ class _SosHoldButtonState extends State<_SosHoldButton>
     super.initState();
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
+        // Strong confirmation the SOS actually fired (hold-to-activate done).
+        HapticFeedback.heavyImpact();
         widget.onActivated();
         _controller.reset();
       }

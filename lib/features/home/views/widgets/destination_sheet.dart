@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -84,6 +85,8 @@ class _DestinationSheetState extends State<DestinationSheet> {
   Future<void> _requestRide(BuildContext context) async {
     final s = widget.state;
     if (_requesting) return;
+    // Confirm-action feedback for a meaningful commitment (booking a ride).
+    HapticFeedback.mediumImpact();
     final origin = s.originCoords;
     if (origin == null) {
       _snack('Location is still loading');

@@ -9,6 +9,8 @@ class ApiEndpoints {
 
   // ── Auth ────────────────────────────────────────────────────────────────
   static const String register = '/api/auth/register';
+  static const String verifyOtp = '/api/auth/verify-otp';
+  static const String resendOtp = '/api/auth/resend-otp';
   static const String login = '/api/auth/login';
   // NOTE: there is no GET /api/auth/me route on the backend — session
   // restore uses the equivalent, already-protected /api/users/me instead.

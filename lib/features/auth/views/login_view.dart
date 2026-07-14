@@ -46,6 +46,9 @@ class _LoginViewState extends State<LoginView> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
+        // Stay silent while signup / verify-otp (pushed above) drive the shared
+        // AuthCubit; only react when login is the visible route.
+        if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
         if (state is Authenticated) {
           routeByRole(context, state.user);
         } else if (state is AuthFailure) {

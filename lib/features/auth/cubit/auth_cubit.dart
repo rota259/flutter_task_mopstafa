@@ -14,21 +14,34 @@ class AuthCubit extends Cubit<AuthState> {
 
   bool get isBusy => state is AuthLoading;
 
-  /// Boot-time session restore: if a token is stored, verify it via GET /me.
+  /// Boot-time session restore with stale-while-revalidate: show the cached
+  /// user instantly (no boot spinner), then verify the token + refresh the
+  /// profile via GET /me in the background.
   Future<void> tryRestoreSession() async {
     if (!_session.isLoggedIn) {
       emit(const Unauthenticated());
       return;
     }
-    emit(const AuthLoading());
+    // 1) Instant: last-known user from secure storage, if any.
+    final cachedJson = await _session.readUser();
+    if (cachedJson != null) {
+      emit(Authenticated(UserModel.fromJson(cachedJson)));
+    } else {
+      emit(const AuthLoading());
+    }
+    // 2) Revalidate: refresh from the backend (me() re-persists the user).
     try {
       final user = await _repo.me();
       emit(Authenticated(user));
     } catch (_) {
-      // Any failure here (expired token, network) → treat as logged-out.
-      // Never leave the app stuck in AuthLoading on boot.
-      await _session.clear();
-      emit(const Unauthenticated());
+      // A genuine 401 is handled globally by the dio interceptor (session
+      // cleared → bounce to login). Here we only decide the boot state: keep a
+      // cached user signed in (offline-friendly); with nothing cached, we can't
+      // prove a valid session, so fall back to logged-out.
+      if (cachedJson == null) {
+        await _session.clear();
+        emit(const Unauthenticated());
+      }
     }
   }
 
@@ -46,6 +59,9 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Registers a rider. On success the backend has emailed an OTP but NOT
+  /// logged the user in — we emit [OtpRequired] so the UI routes to the
+  /// verify-otp screen. Authentication happens later in [verifyOtp].
   Future<void> registerRider({
     required String name,
     required String phone,
@@ -55,13 +71,13 @@ class AuthCubit extends Cubit<AuthState> {
     if (isBusy) return;
     emit(const AuthLoading());
     try {
-      final session = await _repo.registerRider(
+      final userId = await _repo.registerRider(
         name: name,
         phone: phone,
         email: email,
         password: password,
       );
-      emit(Authenticated(session.user));
+      emit(OtpRequired(userId: userId, email: email, isDriver: false));
     } on ApiError catch (e) {
       emit(AuthFailure(e.message));
     } catch (e) {
@@ -80,7 +96,7 @@ class AuthCubit extends Cubit<AuthState> {
     if (isBusy) return;
     emit(const AuthLoading());
     try {
-      final session = await _repo.registerDriver(
+      final userId = await _repo.registerDriver(
         name: name,
         phone: phone,
         email: email,
@@ -88,12 +104,38 @@ class AuthCubit extends Cubit<AuthState> {
         licenseNumber: licenseNumber,
         vehicleInfo: vehicleInfo,
       );
+      emit(OtpRequired(userId: userId, email: email, isDriver: true));
+    } on ApiError catch (e) {
+      emit(AuthFailure(e.message));
+    } catch (e) {
+      emit(AuthFailure('Something went wrong. Please try again. ($e)'));
+    }
+  }
+
+  /// Confirms the emailed OTP. On success the account is verified and tokens
+  /// are persisted → emits [Authenticated] so the whole app transitions to the
+  /// signed-in state (drawer, profile, etc. all react).
+  Future<void> verifyOtp({
+    required String userId,
+    required String otp,
+  }) async {
+    if (isBusy) return;
+    emit(const AuthLoading());
+    try {
+      final session = await _repo.verifyOtp(userId: userId, otp: otp);
       emit(Authenticated(session.user));
     } on ApiError catch (e) {
       emit(AuthFailure(e.message));
     } catch (e) {
       emit(AuthFailure('Something went wrong. Please try again. ($e)'));
     }
+  }
+
+  /// Requests a fresh OTP. Deliberately does NOT touch cubit state (so it can't
+  /// disable the whole screen or trip the shared listeners) — the caller awaits
+  /// the result and shows its own inline feedback. Rethrows [ApiError].
+  Future<void> resendOtp({required String userId}) {
+    return _repo.resendOtp(userId: userId);
   }
 
   Future<void> deleteAccount({required String password}) async {
