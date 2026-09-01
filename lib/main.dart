@@ -31,6 +31,8 @@ import 'features/driver/safety/cubit/driver_safety_cubit.dart';
 import 'features/driver/safety/data/safety_check_repo.dart';
 import 'features/driver/safety/views/driver_safety_gate.dart';
 
+part 'app_theme_data.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   FlutterError.onError = (details) {
@@ -54,7 +56,7 @@ void main() async {
   // Startup connectivity check against GET /health (best-effort, non-blocking).
   unawaited(_healthCheck());
 
-  // On any 401, th e interceptor already cleared the session; bounce to login.
+  // On any 401, the interceptor already cleared the session; bounce to login.
   DioClient.onUnauthorized = () {
     AppRouter.router.go('/login');
   };
@@ -72,7 +74,7 @@ Future<void> _healthCheck() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key}); 
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -129,24 +131,8 @@ class MyApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            theme: ThemeData(
-              primaryColor: AppColors.primary,
-              scaffoldBackgroundColor: Colors.white,
-              appBarTheme: const AppBarTheme(
-                elevation: 0,
-                backgroundColor: Colors.white,
-                iconTheme: IconThemeData(color: Colors.black),
-              ),
-            ),
-            darkTheme: ThemeData.dark().copyWith(
-              primaryColor: AppColors.primary,
-              scaffoldBackgroundColor: const Color(0xFF121212),
-              appBarTheme: const AppBarTheme(
-                elevation: 0,
-                backgroundColor: Color(0xFF121212),
-                iconTheme: IconThemeData(color: Colors.white),
-              ),
-            ),
+            theme: _lightTheme,
+            darkTheme: _darkTheme,
             routerConfig: AppRouter.router,
             // Overlays the mandatory driver safety-check gate above every
             // route. Transparent unless a chat-safety selfie is being demanded.
