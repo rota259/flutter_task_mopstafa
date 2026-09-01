@@ -90,12 +90,8 @@ class _RoleHeroBanner extends StatelessWidget {
                   l10n.roleChooseTitle,
                   style: AppTextStyles.h2(context).copyWith(
                     color: Colors.white,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black38,
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
+                    shadows: const [
+                      Shadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2)),
                     ],
                   ),
                 ),
