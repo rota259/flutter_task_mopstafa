@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/shimmer_skeleton.dart';
@@ -26,13 +27,14 @@ class _TripHistoryViewState extends State<TripHistoryView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
         automaticallyImplyLeading: false,
-        title: Text('Ride History', style: AppTextStyles.h2(context)),
+        title: Text(l10n.historyTitle, style: AppTextStyles.h2(context)),
         centerTitle: true,
       ),
       body: BlocBuilder<TripsCubit, TripsState>(
@@ -49,7 +51,7 @@ class _TripHistoryViewState extends State<TripHistoryView> {
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: () => context.read<TripsCubit>().loadTrips(),
-                    child: const Text('Retry'),
+                    child: Text(l10n.actionRetry),
                   ),
                 ],
               ),
@@ -58,12 +60,10 @@ class _TripHistoryViewState extends State<TripHistoryView> {
           if (state is TripsLoaded) {
             final trips = state.trips;
             if (trips.isEmpty) {
-              return const EmptyState(
+              return EmptyState(
                 icon: Icons.route_outlined,
-                title: 'No trips yet',
-                message:
-                    'Your completed rides will show up here. Book your first '
-                    'trip to get started!',
+                title: l10n.historyEmptyTitle,
+                message: l10n.historyEmptyMessage,
               );
             }
             return RefreshIndicator(
@@ -82,7 +82,7 @@ class _TripHistoryViewState extends State<TripHistoryView> {
                     return Padding(
                       padding: EdgeInsets.only(bottom: context.heightPct(12)),
                       child: Text(
-                        'Recent Trips',
+                        l10n.historyRecentTrips,
                         style: AppTextStyles.h3(context)
                             .copyWith(fontWeight: FontWeight.bold),
                       ),

@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/shimmer_skeleton.dart';
 import '../../../injection_container.dart';
@@ -38,7 +39,7 @@ class _ProfileViewState extends State<ProfileView> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not upload photo: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).profilePhotoUploadError('$e'))),
       );
     } finally {
       if (mounted) setState(() => _isUploadingPhoto = false);
@@ -47,6 +48,7 @@ class _ProfileViewState extends State<ProfileView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.grey50,
       appBar: AppBar(
@@ -56,7 +58,7 @@ class _ProfileViewState extends State<ProfileView> {
           icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => context.pop(),
         ),
-        title: Text('Rider Profile', style: AppTextStyles.h2(context)),
+        title: Text(l10n.profileTitle, style: AppTextStyles.h2(context)),
         centerTitle: true,
         actions: [
           IconButton(
@@ -71,7 +73,7 @@ class _ProfileViewState extends State<ProfileView> {
           // than a half-empty page while /me resolves.
           if (state is AuthLoading) return const _ProfileSkeleton();
           final user = state is Authenticated ? state.user : null;
-          final name = user?.name ?? 'User';
+          final name = user?.name ?? l10n.fallbackUserName;
           final email = user?.email ?? '';
           final phone = user?.phone ?? '';
           final rating = user?.rating ?? 5.0;
@@ -153,7 +155,7 @@ class _ProfileViewState extends State<ProfileView> {
                       SizedBox(height: context.heightPct(4)),
 
                       Text(
-                        'Za2zo2a Rider',
+                        l10n.profileFallbackTitle,
                         style: AppTextStyles.bodySmall(context)
                             .copyWith(color: AppColors.textSecondary),
                       ),
@@ -172,7 +174,7 @@ class _ProfileViewState extends State<ProfileView> {
                       Expanded(
                         child: _StatCard(
                           icon: Icons.directions_car,
-                          label: 'TOTAL TRIPS',
+                          label: l10n.profileTotalTrips,
                           value: '${user?.totalTrips ?? 0}',
                           unit: '',
                         ),
@@ -181,7 +183,7 @@ class _ProfileViewState extends State<ProfileView> {
                       Expanded(
                         child: _StatCard(
                           icon: Icons.star,
-                          label: 'RATING',
+                          label: l10n.profileRating,
                           value: rating.toStringAsFixed(1),
                           unit: '★',
                         ),
@@ -198,7 +200,7 @@ class _ProfileViewState extends State<ProfileView> {
                     horizontal: context.widthPct(20),
                   ),
                   child: Text(
-                    'PERSONAL INFORMATION',
+                    l10n.profileSectionPersonal,
                     style: AppTextStyles.bodySmall(context).copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
@@ -220,7 +222,7 @@ class _ProfileViewState extends State<ProfileView> {
                     children: [
                       _InfoRow(
                         icon: Icons.person_outline,
-                        label: 'Full Name',
+                        label: l10n.authFullName,
                         value: name,
                         showDivider: true,
                         showCheck: false,
@@ -228,7 +230,7 @@ class _ProfileViewState extends State<ProfileView> {
                       ),
                       _InfoRow(
                         icon: Icons.mail_outline,
-                        label: 'Email Address',
+                        label: l10n.profileEmail,
                         value: email,
                         showDivider: true,
                         showCheck: true,
@@ -236,7 +238,7 @@ class _ProfileViewState extends State<ProfileView> {
                       ),
                       _InfoRow(
                         icon: Icons.phone_outlined,
-                        label: 'Phone Number',
+                        label: l10n.profilePhone,
                         value: phone,
                         showDivider: false,
                         showCheck: true,

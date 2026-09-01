@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/pressable_scale.dart';
@@ -119,9 +120,9 @@ class TripHistoryCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _LocationText(label: 'Pickup', value: trip.pickup),
+                          _LocationText(label: AppLocalizations.of(context).tripPickup, value: trip.pickup),
                           SizedBox(height: context.heightPct(16)),
-                          _LocationText(label: 'Drop-off', value: trip.dropoff),
+                          _LocationText(label: AppLocalizations.of(context).tdDropoff, value: trip.dropoff),
                         ],
                       ),
                     ),

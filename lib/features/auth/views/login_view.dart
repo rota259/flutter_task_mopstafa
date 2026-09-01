@@ -8,6 +8,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/pressable_scale.dart';
+import '../../../l10n/app_localizations.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import 'widgets/auth_nav.dart';
@@ -57,6 +58,7 @@ class _LoginViewState extends State<LoginView> {
       },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
+        final l10n = AppLocalizations.of(context);
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
@@ -64,7 +66,7 @@ class _LoginViewState extends State<LoginView> {
             elevation: 0,
             centerTitle: true,
             title: Text(
-              'Za2zo2a',
+              l10n.appName,
               style: AppTextStyles.h2(context).copyWith(
                 fontWeight: FontWeight.bold,
                 fontSize: context.fontPct(20),
@@ -98,7 +100,7 @@ class _LoginViewState extends State<LoginView> {
                     ),
                     SizedBox(height: context.heightPct(24)),
                     Text(
-                      'Welcome Back',
+                      l10n.authWelcomeBack,
                       style: AppTextStyles.h1(context).copyWith(
                         fontSize: context.fontPct(28),
                         fontWeight: FontWeight.w900,
@@ -106,17 +108,17 @@ class _LoginViewState extends State<LoginView> {
                     ),
                     SizedBox(height: context.heightPct(8)),
                     Text(
-                      'Log in to your Za2zo2a account',
+                      l10n.authLoginSubtitle,
                       style: AppTextStyles.bodyMedium(context)
                           .copyWith(color: AppColors.textSecondary),
                     ),
                     SizedBox(height: context.heightPct(32)),
 
-                    _label(context, 'Email'),
+                    _label(context, l10n.authEmail),
                     SizedBox(height: context.heightPct(8)),
                     CustomTextField(
                       controller: _emailController,
-                      hintText: 'you@example.com',
+                      hintText: l10n.authEmailHint,
                       prefixIcon: Icon(Icons.email_outlined,
                           color: AppColors.grey400),
                       keyboardType: TextInputType.emailAddress,
@@ -124,11 +126,11 @@ class _LoginViewState extends State<LoginView> {
                     ),
                     SizedBox(height: context.heightPct(20)),
 
-                    _label(context, 'Password'),
+                    _label(context, l10n.authPassword),
                     SizedBox(height: context.heightPct(8)),
                     CustomTextField(
                       controller: _passwordController,
-                      hintText: 'Enter your password',
+                      hintText: l10n.authPasswordHint,
                       prefixIcon: Icon(Icons.lock_outline_rounded,
                           color: AppColors.grey400),
                       obscureText: _obscure,
@@ -172,7 +174,7 @@ class _LoginViewState extends State<LoginView> {
                                   ),
                                 )
                               : Text(
-                                  'Login',
+                                  l10n.authLogin,
                                   style: AppTextStyles.button(context).copyWith(
                                     fontSize: context.fontPct(18),
                                     fontWeight: FontWeight.bold,
@@ -188,7 +190,7 @@ class _LoginViewState extends State<LoginView> {
                         alignment: WrapAlignment.center,
                         children: [
                           Text(
-                            "Don't have an account? ",
+                            l10n.authNoAccountPrompt,
                             style: AppTextStyles.bodyMedium(context)
                                 .copyWith(color: AppColors.textSecondary),
                           ),
@@ -197,7 +199,7 @@ class _LoginViewState extends State<LoginView> {
                                 ? null
                                 : () => context.push('/signup'),
                             child: Text(
-                              'Sign up',
+                              l10n.authSignUp,
                               style: AppTextStyles.bodyMedium(context).copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
@@ -214,7 +216,7 @@ class _LoginViewState extends State<LoginView> {
                             ? null
                             : () => context.push('/signup/driver'),
                         child: Text(
-                          'Become a driver',
+                          l10n.authBecomeDriver,
                           style: AppTextStyles.bodyMedium(context).copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,

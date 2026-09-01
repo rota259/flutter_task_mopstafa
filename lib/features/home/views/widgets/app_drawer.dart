@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/emergency_call_service.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/pressable_scale.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../../auth/cubit/auth_state.dart';
 import '../../../profile/views/widgets/rider_avatar.dart';
@@ -15,6 +16,7 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Drawer(
       backgroundColor: AppColors.background,
       child: Column(
@@ -23,7 +25,7 @@ class AppDrawer extends StatelessWidget {
           BlocBuilder<AuthCubit, AuthState>(
             builder: (context, authState) {
               final user = authState is Authenticated ? authState.user : null;
-              final name = user?.name ?? 'User';
+              final name = user?.name ?? l10n.fallbackUserName;
               final rating = user?.rating;
 
               return Container(
@@ -65,7 +67,7 @@ class AppDrawer extends StatelessWidget {
                             SizedBox(width: context.widthPct(2)),
                             Text(
                               rating != null
-                                  ? '${rating.toStringAsFixed(1)} Rating'
+                                  ? l10n.homeRating(rating.toStringAsFixed(1))
                                   : '',
                               style: AppTextStyles.bodySmall(
                                 context,
@@ -89,43 +91,43 @@ class AppDrawer extends StatelessWidget {
                 _DrawerItem(
                   icon: Icons.credit_card_outlined,
                   iconColor: AppColors.primary,
-                  title: 'Payments',
+                  title: l10n.drawerPayments,
                   onTap: () => context.push('/payment'),
                 ),
                 _DrawerItem(
                   icon: Icons.notifications_none_outlined,
                   iconColor: AppColors.primary,
-                  title: 'Notifications',
+                  title: l10n.drawerNotifications,
                   onTap: () => context.push('/notifications'),
                 ),
                 _DrawerItem(
                   icon: Icons.person_outline,
                   iconColor: AppColors.primary,
-                  title: 'Account',
+                  title: l10n.drawerAccount,
                   onTap: () => context.push('/profile'),
                 ),
                 _DrawerItem(
                   icon: Icons.history,
                   iconColor: AppColors.primary,
-                  title: 'Trip History',
+                  title: l10n.drawerTripHistory,
                   onTap: () => context.push('/trips'),
                 ),
                 _DrawerItem(
                   icon: Icons.settings_outlined,
                   iconColor: AppColors.primary,
-                  title: 'Settings',
+                  title: l10n.settingsTitle,
                   onTap: () => context.push('/settings'),
                 ),
                 _DrawerItem(
                   icon: Icons.swap_horiz,
                   iconColor: AppColors.primary,
-                  title: 'Become a Driver',
+                  title: l10n.drawerBecomeDriver,
                   onTap: () => context.push('/signup/driver'),
                 ),
                 _DrawerItem(
                   icon: Icons.help_outline,
                   iconColor: AppColors.primary,
-                  title: 'Help & Support',
+                  title: l10n.drawerHelpSupport,
                   onTap: () => context.push('/help'),
                 ),
 
@@ -137,7 +139,7 @@ class AppDrawer extends StatelessWidget {
                     bottom: context.heightPct(8),
                   ),
                   child: Text(
-                    'SAFETY CENTER',
+                    l10n.drawerSafetyCenter,
                     style: AppTextStyles.bodySmall(context).copyWith(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.bold,
@@ -161,7 +163,7 @@ class AppDrawer extends StatelessWidget {
                       color: AppColors.primary,
                     ),
                     title: Text(
-                      'Safety Services',
+                      l10n.drawerSafetyServices,
                       style: AppTextStyles.bodyLarge(
                         context,
                       ).copyWith(fontWeight: FontWeight.bold),
@@ -175,12 +177,12 @@ class AppDrawer extends StatelessWidget {
                 // Sub-items
                 _SubDrawerItem(
                   icon: Icons.contact_emergency_outlined,
-                  title: 'Call Emergency Contacts',
+                  title: l10n.drawerCallEmergencyContacts,
                   onTap: () => context.push('/safety'),
                 ),
                 _SubDrawerItem(
                   icon: Icons.emergency_outlined,
-                  title: 'Call 122',
+                  title: l10n.drawerCall122,
                   // Direct dial — skip the safety screen entirely. Shares the
                   // same tel: launch as the in-screen button
                   // (SafetyCubit.call122 delegates to the same service).
@@ -188,7 +190,7 @@ class AppDrawer extends StatelessWidget {
                 ),
                 _SubDrawerItem(
                   icon: Icons.support_agent_outlined,
-                  title: 'Safety Support',
+                  title: l10n.drawerSafetySupport,
                   onTap: () => context.push('/safety'),
                 ),
 
@@ -209,7 +211,7 @@ class AppDrawer extends StatelessWidget {
                       Icon(Icons.trending_up, color: Colors.orange.shade700),
                       SizedBox(width: context.widthPct(10)),
                       Text(
-                        'Earn with us',
+                        l10n.drawerEarnWithUs,
                         style: AppTextStyles.bodyMedium(context).copyWith(
                           color: Colors.orange.shade800,
                           fontWeight: FontWeight.bold,
@@ -228,7 +230,7 @@ class AppDrawer extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          'NEW',
+                          l10n.drawerNew,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: context.fontPct(10),
@@ -272,7 +274,7 @@ class AppDrawer extends StatelessWidget {
                       ),
                       SizedBox(width: context.widthPct(4)),
                       Text(
-                        ' Sign Out',
+                        l10n.settingsSignOut,
                         style: AppTextStyles.bodySmall(context).copyWith(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold,

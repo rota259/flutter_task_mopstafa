@@ -8,6 +8,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
 import '../../../injection_container.dart';
 import '../../trip/data/repos/maps_repo.dart';
@@ -57,7 +58,7 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
     final picked = await context.push<LatLng>('/home/pick-on-map');
     if (picked == null || !mounted) return;
 
-    String address = 'Pinned location';
+    String address = AppLocalizations.of(context).pinnedLocation;
     try {
       final geo = await sl<MapsRepo>().reverseGeocode(picked);
       if (geo.address != null && geo.address!.isNotEmpty) address = geo.address!;
@@ -88,19 +89,19 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
     final newLabel = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Rename location'),
+        title: Text(AppLocalizations.of(context).savedRenameTitle),
         content: TextField(
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Label'),
+          decoration: InputDecoration(hintText: AppLocalizations.of(context).savedLabel),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context).actionCancel)),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context).actionSave),
           ),
         ],
       ),
@@ -124,15 +125,15 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete location?'),
-        content: Text('Remove "${_title(loc.label)}" from your saved places?'),
+        title: Text(AppLocalizations.of(context).savedDeleteTitle),
+        content: Text(AppLocalizations.of(context).savedDeleteBody(_title(loc.label))),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: Text(AppLocalizations.of(context).actionCancel)),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Delete', style: TextStyle(color: AppColors.error)),
+            child: Text(AppLocalizations.of(context).savedDelete, style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -167,10 +168,11 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('Saved places', style: AppTextStyles.h2(context)),
+        title: Text(l10n.searchSavedPlaces, style: AppTextStyles.h2(context)),
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => context.pop(),
@@ -180,7 +182,7 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
         backgroundColor: AppColors.primary,
         onPressed: _busy ? null : () => _addOrRepick(),
         icon: const Icon(Icons.add, color: Colors.white),
-        label: Text('Add', style: AppTextStyles.button(context)),
+        label: Text(l10n.savedAdd, style: AppTextStyles.button(context)),
       ),
       body: Stack(
         children: [
@@ -195,10 +197,8 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
               if (saved.isEmpty) {
                 return EmptyState(
                   icon: Icons.location_off_outlined,
-                  title: 'No saved places yet',
-                  message:
-                      'Add your Home, Work or any place you visit often for '
-                      'quicker trip booking.',
+                  title: l10n.savedEmptyTitle,
+                  message: l10n.savedEmptyMessage,
                 );
               }
               return ListView.separated(
@@ -229,11 +229,11 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
                         if (v == 'rename') _rename(loc);
                         if (v == 'delete') _delete(loc);
                       },
-                      itemBuilder: (_) => const [
+                      itemBuilder: (_) => [
                         PopupMenuItem(
-                            value: 'repick', child: Text('Change location')),
-                        PopupMenuItem(value: 'rename', child: Text('Rename')),
-                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                            value: 'repick', child: Text(l10n.savedChangeLocation)),
+                        PopupMenuItem(value: 'rename', child: Text(l10n.savedRename)),
+                        PopupMenuItem(value: 'delete', child: Text(l10n.savedDelete)),
                       ],
                     ),
                   );

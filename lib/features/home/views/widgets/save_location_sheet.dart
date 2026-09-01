@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/pressable_scale.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Asks the rider whether to save a just-picked location, and under which
 /// label. Returns the chosen label ('home' | 'work' | a custom string) or null
@@ -67,6 +68,7 @@ class _SaveLocationSheetState extends State<_SaveLocationSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -95,7 +97,7 @@ class _SaveLocationSheetState extends State<_SaveLocationSheet> {
                   ),
                 ),
                 SizedBox(height: context.heightPct(16)),
-                Text('Save this location?', style: AppTextStyles.h3(context)),
+                Text(l10n.saveLocationTitle, style: AppTextStyles.h3(context)),
                 SizedBox(height: context.heightPct(6)),
                 Text(
                   widget.address,
@@ -109,21 +111,21 @@ class _SaveLocationSheetState extends State<_SaveLocationSheet> {
                   children: [
                     _LabelChip(
                       icon: Icons.home_outlined,
-                      label: 'Home',
+                      label: l10n.homeSavedHome,
                       selected: _selected == 'home',
                       onTap: () => setState(() => _selected = 'home'),
                     ),
                     SizedBox(width: context.widthPct(10)),
                     _LabelChip(
                       icon: Icons.work_outline,
-                      label: 'Work',
+                      label: l10n.homeSavedWork,
                       selected: _selected == 'work',
                       onTap: () => setState(() => _selected = 'work'),
                     ),
                     SizedBox(width: context.widthPct(10)),
                     _LabelChip(
                       icon: Icons.push_pin_outlined,
-                      label: 'Other',
+                      label: l10n.saveLocationOther,
                       selected: _selected == '__other__',
                       onTap: () => setState(() => _selected = '__other__'),
                     ),
@@ -137,7 +139,7 @@ class _SaveLocationSheetState extends State<_SaveLocationSheet> {
                     textCapitalization: TextCapitalization.words,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: 'Label (e.g. Gym, Mom’s house)',
+                      hintText: l10n.saveLocationLabelHint,
                       filled: true,
                       fillColor: AppColors.grey100,
                       border: OutlineInputBorder(
@@ -165,7 +167,7 @@ class _SaveLocationSheetState extends State<_SaveLocationSheet> {
                       onPressed: _resolvedLabel == null
                           ? null
                           : () => Navigator.pop(context, _resolvedLabel),
-                      child: Text('Save', style: AppTextStyles.button(context)),
+                      child: Text(l10n.actionSave, style: AppTextStyles.button(context)),
                     ),
                   ),
                 ),
@@ -173,7 +175,7 @@ class _SaveLocationSheetState extends State<_SaveLocationSheet> {
                 TextButton(
                   onPressed: () => Navigator.pop(context, null),
                   child: Text(
-                    'Skip',
+                    l10n.saveLocationSkip,
                     style: AppTextStyles.bodyMedium(context)
                         .copyWith(color: AppColors.textSecondary),
                   ),

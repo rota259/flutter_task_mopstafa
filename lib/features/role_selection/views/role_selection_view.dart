@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/pressable_scale.dart';
@@ -68,9 +69,9 @@ class _RoleSelectionBody extends StatelessWidget {
                               role: UserRole.driver,
                               selectedRole: state.selectedRole,
                               icon: Icons.directions_car_rounded,
-                              label: 'Driver',
-                              subtitle: 'Drive and earn money',
-                              badge: 'ACTIVE PARTNER',
+                              label: AppLocalizations.of(context).roleDriver,
+                              subtitle: AppLocalizations.of(context).roleDriverSub,
+                              badge: AppLocalizations.of(context).roleActivePartner,
                               badgeColor: AppColors.warning,
                               onTap: () => context
                                   .read<RoleSelectionCubit>()
@@ -81,8 +82,8 @@ class _RoleSelectionBody extends StatelessWidget {
                               role: UserRole.rider,
                               selectedRole: state.selectedRole,
                               icon: Icons.person_outline_rounded,
-                              label: 'Rider',
-                              subtitle: 'Book rides easily',
+                              label: AppLocalizations.of(context).roleRider,
+                              subtitle: AppLocalizations.of(context).roleRiderSub,
                               onTap: () => context
                                   .read<RoleSelectionCubit>()
                                   .selectRole(UserRole.rider),
@@ -93,7 +94,7 @@ class _RoleSelectionBody extends StatelessWidget {
                             _buildContinueButton(context, state.selectedRole),
                             SizedBox(height: context.heightPct(12)),
                             Text(
-                              'BY CONTINUING YOU AGREE TO THE TERMS OF SERVICE',
+                              AppLocalizations.of(context).roleTerms,
                               style: AppTextStyles.caption(
                                 context,
                               ).copyWith(letterSpacing: 0.4),
@@ -196,7 +197,7 @@ class _RoleSelectionBody extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Choose Your Role',
+                  AppLocalizations.of(context).roleChooseTitle,
                   style: AppTextStyles.h2(context).copyWith(
                     color: Colors.white,
                     shadows: [
@@ -210,7 +211,7 @@ class _RoleSelectionBody extends StatelessWidget {
                 ),
                 SizedBox(height: context.heightPct(6)),
                 Text(
-                  'How would you like to use Za2zo2a today?',
+                  AppLocalizations.of(context).roleChooseSub,
                   style: AppTextStyles.bodySmall(
                     context,
                   ).copyWith(color: Colors.white70),
@@ -241,7 +242,7 @@ class _RoleSelectionBody extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('Continue', style: AppTextStyles.button(context)),
+              Text(AppLocalizations.of(context).actionContinue, style: AppTextStyles.button(context)),
               SizedBox(width: context.widthPct(8)),
               const Icon(Icons.arrow_forward_rounded, color: Colors.white),
             ],

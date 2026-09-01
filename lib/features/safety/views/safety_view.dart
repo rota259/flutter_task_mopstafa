@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/utils/responsive.dart';
 import '../cubit/safety_cubit.dart';
 import '../cubit/safety_state.dart';
@@ -52,7 +53,7 @@ class _SafetyViewState extends State<SafetyView> {
               icon: Icon(Icons.arrow_back, color: AppColors.primary),
               onPressed: () => context.pop(),
             ),
-            title: Text('Safety & Emergency', style: AppTextStyles.h2(context)),
+            title: Text(AppLocalizations.of(context).safetyTitle, style: AppTextStyles.h2(context)),
             centerTitle: true,
           ),
           body: SingleChildScrollView(
@@ -84,7 +85,7 @@ class _SafetyViewState extends State<SafetyView> {
                   ),
                 SizedBox(height: context.heightPct(24)),
                 Text(
-                  'QUICK ACTIONS',
+                  AppLocalizations.of(context).safetyQuickActions,
                   style: AppTextStyles.bodySmall(context).copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.bold,
@@ -97,8 +98,8 @@ class _SafetyViewState extends State<SafetyView> {
                     Expanded(
                       child: _BottomCard(
                         icon: Icons.shield_outlined,
-                        title: 'Safety Center',
-                        subtitle: 'Read our safety guide',
+                        title: AppLocalizations.of(context).safetyCenterTitle,
+                        subtitle: AppLocalizations.of(context).safetyCenterSub,
                         onTap: () {},
                       ),
                     ),
@@ -106,8 +107,8 @@ class _SafetyViewState extends State<SafetyView> {
                     Expanded(
                       child: _BottomCard(
                         icon: Icons.mic_outlined,
-                        title: 'Audio Record',
-                        subtitle: 'Securely record ride audio',
+                        title: AppLocalizations.of(context).safetyAudioRecord,
+                        subtitle: AppLocalizations.of(context).safetyAudioRecordSub,
                         onTap: () => showVoiceRecorderSheet(context),
                       ),
                     ),
@@ -155,7 +156,7 @@ class _SosCard extends StatelessWidget {
           _PulsingIcon(size: context.widthPct(64)),
           SizedBox(height: context.heightPct(12)),
           Text(
-            'SOS EMERGENCY',
+            AppLocalizations.of(context).safetySosTitle,
             style: TextStyle(
               color: Colors.white,
               fontSize: context.fontPct(22),
@@ -165,7 +166,7 @@ class _SosCard extends StatelessWidget {
           ),
           SizedBox(height: context.heightPct(8)),
           Text(
-            'Hold the button below to instantly send your live\nlocation to every trusted contact on WhatsApp.',
+            AppLocalizations.of(context).safetySosIntro,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.85),
@@ -313,7 +314,7 @@ class _SosHoldButtonState extends State<_SosHoldButton>
                         ),
                       )
                     : Text(
-                        'HOLD TO ACTIVATE SOS',
+                        AppLocalizations.of(context).safetySosHold,
                         style: TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold,
@@ -370,7 +371,7 @@ class _Call122Button extends StatelessWidget {
         onPressed: () => context.read<SafetyCubit>().call122(),
         icon: Icon(Icons.local_phone_rounded, color: Colors.white),
         label: Text(
-          'CALL 122 NOW',
+          AppLocalizations.of(context).safetyCall122,
           style: AppTextStyles.button(context).copyWith(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -388,10 +389,10 @@ class _HowItWorksCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final steps = <(IconData?, FaIconData?, String)>[
-      (Icons.touch_app_rounded, null, 'Hold the SOS button for a second'),
-      (Icons.my_location_rounded, null, 'We grab your precise GPS location'),
+      (Icons.touch_app_rounded, null, AppLocalizations.of(context).safetySosStep1),
+      (Icons.my_location_rounded, null, AppLocalizations.of(context).safetySosStep2),
       (null, FontAwesomeIcons.whatsapp,
-          'WhatsApp opens for every trusted contact, ready to send'),
+          AppLocalizations.of(context).safetySosStep3),
     ];
     return Container(
       width: double.infinity,
@@ -404,7 +405,7 @@ class _HowItWorksCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'How SOS works',
+            AppLocalizations.of(context).safetyHowSosWorks,
             style: AppTextStyles.bodyLarge(context)
                 .copyWith(fontWeight: FontWeight.bold),
           ),
@@ -476,15 +477,15 @@ class _ShareTripStatusCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  sharing ? 'Live Sharing Active' : 'Share Trip Status',
+                  sharing ? AppLocalizations.of(context).safetyLiveSharingActive : AppLocalizations.of(context).safetyShareTripStatus,
                   style: AppTextStyles.bodyLarge(context)
                       .copyWith(fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: context.heightPct(4)),
                 Text(
                   sharing
-                      ? 'Your live location updates automatically. Anyone with the link can follow along until you stop sharing.'
-                      : 'Keep your loved ones informed with a live-updating link — pick who to send it to.',
+                      ? AppLocalizations.of(context).safetyLiveSharingActiveSub
+                      : AppLocalizations.of(context).safetyShareTripStatusSub,
                   style: AppTextStyles.bodySmall(context).copyWith(
                     color: AppColors.textSecondary,
                     height: 1.4,
@@ -518,7 +519,7 @@ class _ShareTripStatusCard extends StatelessWidget {
                             ),
                           )
                         : Text(
-                            sharing ? 'Stop Sharing' : 'Share with Family',
+                            sharing ? AppLocalizations.of(context).safetyStopSharing : AppLocalizations.of(context).safetyShareWithFamily,
                             style: AppTextStyles.button(context).copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -544,7 +545,7 @@ class _ContactsHeader extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'Emergency Contacts',
+          AppLocalizations.of(context).safetyEmergencyContacts,
           style: AppTextStyles.h3(context).copyWith(fontWeight: FontWeight.bold),
         ),
         GestureDetector(
@@ -554,7 +555,7 @@ class _ContactsHeader extends StatelessWidget {
               Icon(Icons.add_circle_outline, color: AppColors.primary, size: context.fontPct(16)),
               SizedBox(width: context.widthPct(4)),
               Text(
-                'Add New',
+                AppLocalizations.of(context).safetyAddNew,
                 style: AppTextStyles.bodySmall(context)
                     .copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
               ),
@@ -582,7 +583,7 @@ class _EmptyContactsHint extends StatelessWidget {
           Icon(Icons.people_outline, color: AppColors.grey400, size: context.widthPct(28)),
           SizedBox(height: context.heightPct(8)),
           Text(
-            'No trusted contacts yet. Add at least one so SOS has\nsomeone to notify.',
+            AppLocalizations.of(context).safetyNoContacts,
             textAlign: TextAlign.center,
             style: AppTextStyles.bodySmall(context).copyWith(color: AppColors.textSecondary),
           ),
@@ -601,14 +602,14 @@ class _ContactTile extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove contact?'),
-        content: Text('${contact.name} will no longer receive SOS alerts.'),
+        title: Text(AppLocalizations.of(context).safetyRemoveContactTitle),
+        content: Text(AppLocalizations.of(context).safetyRemoveContactMsg(contact.name)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context).actionCancel)),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
+            child: Text(AppLocalizations.of(context).safetyRemove),
           ),
         ],
       ),
@@ -658,19 +659,19 @@ class _ContactTile extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Send location on WhatsApp',
+            tooltip: AppLocalizations.of(context).safetySendWhatsapp,
             icon: const FaIcon(FontAwesomeIcons.whatsapp, color: _whatsappGreen, size: 20),
             onPressed: busy
                 ? null
                 : () => context.read<SafetyCubit>().shareLocationWith(contact),
           ),
           IconButton(
-            tooltip: 'Call',
+            tooltip: AppLocalizations.of(context).safetyCall,
             icon: Icon(Icons.phone_outlined, color: AppColors.primary),
             onPressed: () => context.read<SafetyCubit>().callContact(contact),
           ),
           IconButton(
-            tooltip: 'Remove',
+            tooltip: AppLocalizations.of(context).safetyRemove,
             icon: Icon(Icons.delete_outline, color: AppColors.grey400),
             onPressed: () => _confirmDelete(context),
           ),
@@ -741,7 +742,7 @@ class _SafetyResourcesSection extends StatelessWidget {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open that link')),
+        SnackBar(content: Text(AppLocalizations.of(context).safetyCouldNotOpenLink)),
       );
     }
   }
@@ -752,7 +753,7 @@ class _SafetyResourcesSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'SAFETY RESOURCES',
+          AppLocalizations.of(context).safetyResources,
           style: AppTextStyles.bodySmall(context).copyWith(
             color: AppColors.primary,
             fontWeight: FontWeight.bold,
@@ -769,15 +770,15 @@ class _SafetyResourcesSection extends StatelessWidget {
             children: [
               _ResourceRow(
                 icon: Icons.support_agent_outlined,
-                title: 'Report a complaint',
+                title: AppLocalizations.of(context).safetyReportComplaint,
                 // TODO: replace with the real complaints/report hotline number.
-                subtitle: 'Hotline: 19970',
+                subtitle: AppLocalizations.of(context).safetyHotline,
                 showDivider: true,
                 onTap: () => _launch(context, Uri(scheme: 'tel', path: '19970')),
               ),
               _ResourceRow(
                 icon: Icons.policy_outlined,
-                title: 'Safety policy',
+                title: AppLocalizations.of(context).safetyPolicy,
                 // TODO: replace with the real safety policy URL.
                 subtitle: 'za2zo2a.app/safety-policy',
                 showDivider: true,
@@ -788,7 +789,7 @@ class _SafetyResourcesSection extends StatelessWidget {
               ),
               _ResourceRow(
                 icon: Icons.verified_user_outlined,
-                title: 'Insurance info',
+                title: AppLocalizations.of(context).safetyInsurance,
                 // TODO: replace with the real insurance info URL.
                 subtitle: 'za2zo2a.app/insurance',
                 showDivider: false,

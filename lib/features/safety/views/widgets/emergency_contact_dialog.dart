@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/utils/validators.dart';
@@ -67,7 +68,7 @@ class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
       cubit.updateContact(widget.existing!.copyWith(
         name: name,
         phone: phone,
-        relation: relation.isEmpty ? 'Trusted contact' : relation,
+        relation: relation.isEmpty ? AppLocalizations.of(context).ecTrustedContact : relation,
       ));
     } else {
       cubit.addContact(name: name, phone: phone, relation: relation);
@@ -117,14 +118,14 @@ class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
               ),
               SizedBox(height: context.heightPct(14)),
               Text(
-                _isEditing ? 'Edit trusted contact' : 'Add trusted contact',
+                _isEditing ? AppLocalizations.of(context).ecEditTitle : AppLocalizations.of(context).cpAddTrusted,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.h3(context),
               ),
               SizedBox(height: context.heightPct(20)),
               TextFormField(
                 controller: _nameController,
-                decoration: _decoration(context, label: 'Name'),
+                decoration: _decoration(context, label: AppLocalizations.of(context).ecName),
                 style: AppTextStyles.bodyMedium(context),
                 validator: Validators.name,
                 textInputAction: TextInputAction.next,
@@ -133,7 +134,7 @@ class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
               TextFormField(
                 controller: _phoneController,
                 decoration: _decoration(context,
-                    label: 'Phone number', hint: '01XXXXXXXXX'),
+                    label: AppLocalizations.of(context).ecPhone, hint: '01XXXXXXXXX'),
                 style: AppTextStyles.bodyMedium(context),
                 keyboardType: TextInputType.phone,
                 validator: Validators.phone,
@@ -143,8 +144,8 @@ class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
               TextFormField(
                 controller: _relationController,
                 decoration: _decoration(context,
-                    label: 'Relation (optional)',
-                    hint: 'Wife, Brother, Friend…'),
+                    label: AppLocalizations.of(context).ecRelation,
+                    hint: AppLocalizations.of(context).ecRelationHint),
                 style: AppTextStyles.bodyMedium(context),
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _save(),
@@ -164,7 +165,7 @@ class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
                     ),
                     onPressed: _save,
                     child: Text(
-                      _isEditing ? 'Save' : 'Add contact',
+                      _isEditing ? AppLocalizations.of(context).actionSave : AppLocalizations.of(context).ecAddContact,
                       style: AppTextStyles.button(context)
                           .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                     ),
@@ -181,7 +182,7 @@ class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
                     ),
                     onPressed: () => Navigator.pop(context),
                     child: Text(
-                      'Cancel',
+                      AppLocalizations.of(context).actionCancel,
                       style: AppTextStyles.button(context)
                           .copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
                     ),

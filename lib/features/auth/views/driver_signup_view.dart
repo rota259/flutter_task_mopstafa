@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
@@ -105,7 +106,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
               icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
               onPressed: () => context.pop(),
             ),
-            title: Text('Driver Sign Up', style: AppTextStyles.h3(context)),
+            title: Text(AppLocalizations.of(context).dsuTitle, style: AppTextStyles.h3(context)),
           ),
           body: SafeArea(
             child: SingleChildScrollView(
@@ -115,17 +116,17 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _section(context, 'Your details'),
+                    _section(context, AppLocalizations.of(context).dsuYourDetails),
                     CustomTextField(
                       controller: _name,
-                      hintText: 'Full Name',
+                      hintText: AppLocalizations.of(context).authFullName,
                       prefixIcon: const Icon(Icons.person_outline),
                       validator: Validators.name,
                     ),
                     _gap(context),
                     CustomTextField(
                       controller: _phone,
-                      hintText: 'Phone Number (01XXXXXXXXX)',
+                      hintText: AppLocalizations.of(context).dsuPhoneHint,
                       prefixIcon: const Icon(Icons.phone_outlined),
                       keyboardType: TextInputType.phone,
                       validator: Validators.phone,
@@ -133,7 +134,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                     _gap(context),
                     CustomTextField(
                       controller: _email,
-                      hintText: 'Email address',
+                      hintText: AppLocalizations.of(context).dsuEmailHint,
                       prefixIcon: const Icon(Icons.email_outlined),
                       keyboardType: TextInputType.emailAddress,
                       validator: Validators.email,
@@ -141,7 +142,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                     _gap(context),
                     CustomTextField(
                       controller: _password,
-                      hintText: 'Password',
+                      hintText: AppLocalizations.of(context).authPassword,
                       prefixIcon: const Icon(Icons.lock_outline),
                       obscureText: _obscure,
                       validator: Validators.password,
@@ -153,10 +154,10 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                       ),
                     ),
                     SizedBox(height: context.heightPct(20)),
-                    _section(context, 'License & vehicle'),
+                    _section(context, AppLocalizations.of(context).dsuLicenseVehicle),
                     CustomTextField(
                       controller: _license,
-                      hintText: 'License Number',
+                      hintText: AppLocalizations.of(context).dsuLicenseNumber,
                       prefixIcon: const Icon(Icons.badge_outlined),
                       validator: (v) =>
                           Validators.required(v, field: 'License number'),
@@ -167,7 +168,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                         Expanded(
                           child: CustomTextField(
                             controller: _make,
-                            hintText: 'Make',
+                            hintText: AppLocalizations.of(context).dsuMake,
                             validator: (v) =>
                                 Validators.required(v, field: 'Make'),
                           ),
@@ -176,7 +177,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                         Expanded(
                           child: CustomTextField(
                             controller: _model,
-                            hintText: 'Model',
+                            hintText: AppLocalizations.of(context).dsuModel,
                             validator: (v) =>
                                 Validators.required(v, field: 'Model'),
                           ),
@@ -189,7 +190,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                         Expanded(
                           child: CustomTextField(
                             controller: _color,
-                            hintText: 'Color',
+                            hintText: AppLocalizations.of(context).dsuColor,
                             validator: (v) =>
                                 Validators.required(v, field: 'Color'),
                           ),
@@ -198,7 +199,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                         Expanded(
                           child: CustomTextField(
                             controller: _year,
-                            hintText: 'Year',
+                            hintText: AppLocalizations.of(context).dsuYear,
                             keyboardType: TextInputType.number,
                             validator: Validators.year,
                           ),
@@ -208,7 +209,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                     _gap(context),
                     CustomTextField(
                       controller: _plate,
-                      hintText: 'Plate Number',
+                      hintText: AppLocalizations.of(context).dsuPlate,
                       prefixIcon: const Icon(Icons.confirmation_number_outlined),
                       validator: (v) =>
                           Validators.required(v, field: 'Plate'),
@@ -237,7 +238,7 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2.4, color: Colors.white),
                                 )
-                              : Text('Create Driver Account',
+                              : Text(AppLocalizations.of(context).dsuCreateAccount,
                                   style: AppTextStyles.button(context)),
                         ),
                       ),

@@ -7,6 +7,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/widgets/animated_fare_text.dart';
 import '../../../../core/widgets/pressable_scale.dart';
 import '../../../../core/widgets/trip_bottom_sheet.dart';
@@ -71,7 +72,7 @@ class _DestinationSheetState extends State<DestinationSheet> {
   Future<void> _pickPickupOnMap() async {
     final picked = await context.push<LatLng>('/home/pick-on-map');
     if (picked == null || !mounted) return;
-    String address = 'Pinned location';
+    String address = AppLocalizations.of(context).pinnedLocation;
     try {
       final geo = await sl<MapsRepo>().reverseGeocode(picked);
       if (geo.address != null && geo.address!.isNotEmpty) address = geo.address!;
@@ -89,12 +90,12 @@ class _DestinationSheetState extends State<DestinationSheet> {
     HapticFeedback.mediumImpact();
     final origin = s.originCoords;
     if (origin == null) {
-      _snack('Location is still loading');
+      _snack(AppLocalizations.of(context).bookingLocationLoading);
       return;
     }
     final destCoords = s.selectedDestinationCoords;
     if (destCoords == null) {
-      _snack('Please search or pick a destination');
+      _snack(AppLocalizations.of(context).bookingPickDestination);
       return;
     }
 
@@ -140,24 +141,24 @@ class _DestinationSheetState extends State<DestinationSheet> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Recharge required'),
+        title: Text(AppLocalizations.of(context).bookingRechargeRequired),
         content: Text(
           balance != null
-              ? 'Your wallet balance is EGP ${balance.toStringAsFixed(2)}. '
-                  'Recharge to continue requesting trips.'
+              ? '${AppLocalizations.of(context).bookingWalletBalance(balance.toStringAsFixed(2))}${AppLocalizations.of(context).bookingRechargeToContinue}'
+
               : e.message,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).actionCancel),
           ),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
               context.push('/payment');
             },
-            child: const Text('Recharge'),
+            child: Text(AppLocalizations.of(context).bookingRecharge),
           ),
         ],
       ),
@@ -184,16 +185,16 @@ class _DestinationSheetState extends State<DestinationSheet> {
       final go = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Ongoing trip'),
-          content: const Text(
-              'You already have an active trip. Would you like to track it?'),
+          title: Text(AppLocalizations.of(context).bookingOngoingTrip),
+          content: Text(
+              AppLocalizations.of(context).bookingActiveTripTrack),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Stay here')),
+                child: Text(AppLocalizations.of(context).bookingStayHere)),
             TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Go to trip')),
+                child: Text(AppLocalizations.of(context).bookingGoToTrip)),
           ],
         ),
       );
@@ -202,9 +203,9 @@ class _DestinationSheetState extends State<DestinationSheet> {
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Ongoing trip'),
-          content: const Text(
-              'You already have an active trip. Complete or cancel it first.'),
+          title: Text(AppLocalizations.of(context).bookingOngoingTrip),
+          content: Text(
+              AppLocalizations.of(context).bookingActiveTripComplete),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
@@ -217,6 +218,7 @@ class _DestinationSheetState extends State<DestinationSheet> {
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
+    final l10n = AppLocalizations.of(context);
     final hasCustomPickup = s.pickupCoords != null;
     final canRequest = !_requesting && !_fareLoading && _fare != null;
 
@@ -240,7 +242,7 @@ class _DestinationSheetState extends State<DestinationSheet> {
           _locationField(
             icon: Icons.location_on,
             dotColor: AppColors.error,
-            label: s.selectedDestination ?? 'Where to?',
+            label: s.selectedDestination ?? l10n.searchWhereTo,
             onTap: () => context.push('/home/search/destination'),
             onClear: () => context.read<HomeCubit>().clearDestination(),
           ),
@@ -265,7 +267,7 @@ class _DestinationSheetState extends State<DestinationSheet> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Estimated fare',
+                    Text(l10n.bookingEstimatedFare,
                         style: AppTextStyles.bodySmall(context)
                             .copyWith(color: AppColors.textSecondary)),
                     SizedBox(height: context.heightPct(4)),
@@ -345,7 +347,7 @@ class _DestinationSheetState extends State<DestinationSheet> {
                         height: 22,
                         child: CircularProgressIndicator(
                             strokeWidth: 2.4, color: Colors.white))
-                    : Text('Confirm & Request Ride',
+                    : Text(l10n.bookingConfirmRequest,
                         style: AppTextStyles.button(context).copyWith(
                             color: Colors.white, fontWeight: FontWeight.bold)),
               ),

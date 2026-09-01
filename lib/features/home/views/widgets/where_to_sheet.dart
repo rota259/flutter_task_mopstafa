@@ -7,6 +7,7 @@ import '../../cubit/home_state.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../../auth/cubit/auth_state.dart';
 
@@ -15,6 +16,7 @@ class WhereToSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.background,
@@ -48,12 +50,12 @@ class WhereToSheet extends StatelessWidget {
                 final authState = context.watch<AuthCubit>().state;
                 final name = authState is Authenticated
                     ? authState.user.name.split(' ').first
-                    : 'there';
-                return Text('Hello, $name!', style: AppTextStyles.h3(context));
+                    : l10n.homeGuestName;
+                return Text(l10n.homeGreeting(name), style: AppTextStyles.h3(context));
               }),
               SizedBox(height: context.heightPct(8)),
               Text(
-                'Where would you like to go?',
+                l10n.homeWhereToGo,
                 style: AppTextStyles.bodyMedium(context),
               ),
               SizedBox(height: context.heightPct(20)),
@@ -77,7 +79,7 @@ class WhereToSheet extends StatelessWidget {
                       Icon(Icons.search, color: AppColors.textSecondary),
                       SizedBox(width: context.widthPct(12)),
                       Text(
-                        'Enter destination',
+                        l10n.homeEnterDestination,
                         style: AppTextStyles.bodyMedium(
                           context,
                         ).copyWith(color: AppColors.textSecondary),
@@ -112,13 +114,13 @@ class WhereToSheet extends StatelessWidget {
                           child: Icon(Icons.home, color: AppColors.textPrimary),
                         ),
                         title: Text(
-                          'Home',
+                          l10n.homeSavedHome,
                           style: AppTextStyles.bodyMedium(
                             context,
                           ).copyWith(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text(
-                          homeAddress ?? 'Set home address',
+                          homeAddress ?? l10n.homeSetHomeAddress,
                           style: AppTextStyles.bodySmall(context).copyWith(
                             color: homeAddress == null
                                 ? AppColors.primary
@@ -143,13 +145,13 @@ class WhereToSheet extends StatelessWidget {
                           child: Icon(Icons.work, color: AppColors.textPrimary),
                         ),
                         title: Text(
-                          'Work',
+                          l10n.homeSavedWork,
                           style: AppTextStyles.bodyMedium(
                             context,
                           ).copyWith(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text(
-                          workAddress ?? 'Set work address',
+                          workAddress ?? l10n.homeSetWorkAddress,
                           style: AppTextStyles.bodySmall(context).copyWith(
                             color: workAddress == null
                                 ? AppColors.primary

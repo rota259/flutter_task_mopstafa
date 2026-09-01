@@ -8,6 +8,7 @@ import 'package:record/record.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/cloudinary_service.dart';
 import '../../cubit/safety_cubit.dart';
@@ -76,8 +77,7 @@ class _VoiceRecorderSheetState extends State<_VoiceRecorderSheet> {
       final hasPermission = await _recorder.hasPermission();
       if (!hasPermission) {
         setState(() =>
-            _error = "Microphone access is required to record audio. "
-                "Check the app's microphone permission in Settings.");
+            _error = AppLocalizations.of(context).vrMicRequired);
         return;
       }
       final dir = await getTemporaryDirectory();
@@ -92,7 +92,7 @@ class _VoiceRecorderSheetState extends State<_VoiceRecorderSheet> {
       });
       if (mounted) setState(() {});
     } catch (e) {
-      if (mounted) setState(() => _error = "Couldn't start recording: $e");
+      if (mounted) setState(() => _error = AppLocalizations.of(context).vrStartFailed(e.toString()));
     }
   }
 
@@ -100,7 +100,7 @@ class _VoiceRecorderSheetState extends State<_VoiceRecorderSheet> {
     _ticker?.cancel();
     final path = await _recorder.stop();
     if (path == null) {
-      setState(() => _error = 'Recording failed — no audio captured.');
+      setState(() => _error = AppLocalizations.of(context).vrRecordFailed);
       return;
     }
     _localPath = path;
@@ -136,7 +136,7 @@ class _VoiceRecorderSheetState extends State<_VoiceRecorderSheet> {
         ? "Hi, here's a voice recording from my ride:\n$url\n\nSent from Za2zo2a Safety."
         : "Hi ${contact.name}, here's a voice recording from my ride:\n$url\n\nSent from Za2zo2a Safety.";
     try {
-      await Share.share(text, subject: 'Ride recording — Za2zo2a');
+      await Share.share(text, subject: AppLocalizations.of(context).vrShareSubject);
     } catch (_) {
       // Ignore — the sheet still closes below; the rider can retry sharing
       // the link from their own share history if needed.
@@ -191,7 +191,7 @@ class _VoiceRecorderSheetState extends State<_VoiceRecorderSheet> {
         return const _UploadingBody();
       case _Stage.uploadFailed:
         return _ErrorBody(
-          message: 'Upload failed: $_error',
+          message: AppLocalizations.of(context).vrUploadFailed(_error ?? ""),
           onClose: () => Navigator.of(context).pop(),
           onRetry: _upload,
         );
@@ -213,7 +213,7 @@ class _RecordingBody extends StatelessWidget {
       children: [
         Icon(Icons.mic, color: AppColors.error, size: 48),
         const SizedBox(height: 12),
-        Text('Recording…',
+        Text(AppLocalizations.of(context).vrRecording,
             style: AppTextStyles.h3(context).copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
         Text(elapsed, style: AppTextStyles.bodyLarge(context)),
@@ -226,7 +226,7 @@ class _RecordingBody extends StatelessWidget {
           ),
           onPressed: onStop,
           icon: const Icon(Icons.stop, color: Colors.white),
-          label: const Text('Stop & Send', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          label: Text(AppLocalizations.of(context).vrStopSend, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         ),
       ],
     );
@@ -243,7 +243,7 @@ class _UploadingBody extends StatelessWidget {
       children: [
         const CircularProgressIndicator(),
         const SizedBox(height: 16),
-        Text('Uploading recording…', style: AppTextStyles.bodyLarge(context)),
+        Text(AppLocalizations.of(context).vrUploading, style: AppTextStyles.bodyLarge(context)),
       ],
     );
   }
@@ -267,13 +267,13 @@ class _ErrorBody extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            TextButton(onPressed: onClose, child: const Text('Close')),
+            TextButton(onPressed: onClose, child: Text(AppLocalizations.of(context).actionClose)),
             if (onRetry != null) ...[
               const SizedBox(width: 8),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
                 onPressed: onRetry,
-                child: const Text('Retry', style: TextStyle(color: Colors.white)),
+                child: Text(AppLocalizations.of(context).actionRetry, style: TextStyle(color: Colors.white)),
               ),
             ],
           ],
@@ -299,15 +299,15 @@ class _ContactPickerBody extends StatelessWidget {
             Icon(Icons.check_circle, color: AppColors.success, size: 40),
             const SizedBox(height: 8),
             Center(
-              child: Text('Recording uploaded',
+              child: Text(AppLocalizations.of(context).vrUploaded,
                   style: AppTextStyles.h3(context).copyWith(fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 4),
             Center(
               child: Text(
                 contacts.isEmpty
-                    ? 'Add a trusted contact to send it to, or share it with anyone.'
-                    : 'Who should receive this recording?',
+                    ? AppLocalizations.of(context).vrAddContactHint
+                    : AppLocalizations.of(context).vrWhoReceive,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodySmall(context).copyWith(color: AppColors.textSecondary),
               ),
@@ -336,7 +336,7 @@ class _ContactPickerBody extends StatelessWidget {
             const SizedBox(height: 12),
             TextButton(
               onPressed: () => onPick(null),
-              child: const Text('Share with someone else'),
+              child: Text(AppLocalizations.of(context).vrShareElse),
             ),
           ],
         );

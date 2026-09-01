@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../cubit/auth_cubit.dart';
 import '../../cubit/auth_state.dart';
 
@@ -12,20 +13,19 @@ Future<void> showDeleteAccountFlow(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Delete account?'),
-      content: const Text(
-        'This is permanent. Your account, trips and data will be removed '
-        'and cannot be recovered.',
+      title: Text(AppLocalizations.of(context).daTitle),
+      content: Text(
+        AppLocalizations.of(context).daBody,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(context).actionCancel),
         ),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: AppColors.darkRed),
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Continue'),
+          child: Text(AppLocalizations.of(context).actionContinue),
         ),
       ],
     ),
@@ -74,12 +74,12 @@ class _PasswordChallengeDialogState extends State<_PasswordChallengeDialog> {
       builder: (context, state) {
         final loading = state is AuthLoading;
         return AlertDialog(
-          title: const Text('Confirm your password'),
+          title: Text(AppLocalizations.of(context).daConfirmPassword),
           content: TextField(
             controller: _controller,
             obscureText: true,
             decoration: InputDecoration(
-              labelText: 'Password',
+              labelText: AppLocalizations.of(context).authPassword,
               errorText: _error,
               border: const OutlineInputBorder(),
             ),
@@ -87,7 +87,7 @@ class _PasswordChallengeDialogState extends State<_PasswordChallengeDialog> {
           actions: [
             TextButton(
               onPressed: loading ? null : () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(context).actionCancel),
             ),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppColors.darkRed),
@@ -95,7 +95,7 @@ class _PasswordChallengeDialogState extends State<_PasswordChallengeDialog> {
                   ? null
                   : () {
                       if (_controller.text.isEmpty) {
-                        setState(() => _error = 'Password is required');
+                        setState(() => _error = AppLocalizations.of(context).daPasswordRequired);
                         return;
                       }
                       context
@@ -107,7 +107,7 @@ class _PasswordChallengeDialogState extends State<_PasswordChallengeDialog> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Delete permanently'),
+                  : Text(AppLocalizations.of(context).daDeletePermanently),
             ),
           ],
         );

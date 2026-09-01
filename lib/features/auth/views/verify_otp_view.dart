@@ -8,6 +8,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/pressable_scale.dart';
+import '../../../l10n/app_localizations.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import 'widgets/auth_nav.dart';
@@ -107,11 +108,11 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('A new code was sent to your email.')),
+          SnackBar(content: Text(AppLocalizations.of(context).otpNewCodeSent)),
         );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not resend the code. Please try again.');
+      setState(() => _error = AppLocalizations.of(context).otpResendFailed);
     } finally {
       if (mounted) setState(() => _resending = false);
     }
@@ -132,6 +133,7 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
       },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
+        final l10n = AppLocalizations.of(context);
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
@@ -148,14 +150,14 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Verify your email', style: AppTextStyles.h1(context)),
+                  Text(l10n.otpVerifyTitle, style: AppTextStyles.h1(context)),
                   SizedBox(height: context.heightPct(8)),
                   Text.rich(
                     TextSpan(
                       style: AppTextStyles.bodyMedium(context)
                           .copyWith(color: AppColors.textSecondary),
                       children: [
-                        const TextSpan(text: 'We sent a 6-digit code to\n'),
+                        TextSpan(text: '${l10n.otpSentTo}\n'),
                         TextSpan(
                           text: widget.args.email,
                           style: AppTextStyles.bodyMedium(context).copyWith(
@@ -244,7 +246,7 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2.4, color: Colors.white),
                               )
-                            : Text('Verify',
+                            : Text(l10n.otpVerify,
                                 style: AppTextStyles.button(context)),
                       ),
                     ),
@@ -253,14 +255,15 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
                   Center(
                     child: _secondsLeft > 0
                         ? Text(
-                            'Resend code in 0:${_secondsLeft.toString().padLeft(2, '0')}',
+                            l10n.otpResendIn(
+                                '0:${_secondsLeft.toString().padLeft(2, '0')}'),
                             style: AppTextStyles.bodyMedium(context)
                                 .copyWith(color: AppColors.textSecondary),
                           )
                         : GestureDetector(
                             onTap: _resending ? null : _resend,
                             child: Text(
-                              _resending ? 'Sending…' : 'Resend code',
+                              _resending ? l10n.otpSending : l10n.otpResendCode,
                               style: AppTextStyles.bodyMedium(context).copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/pressable_scale.dart';
@@ -83,7 +84,7 @@ class _PaymentViewState extends State<PaymentView> {
         setState(() => _balance = result.balance ?? _balance);
         _rechargeAmountCtrl.clear();
         _snack(
-          'Recharged $_currency ${amount.toStringAsFixed(0)} — new balance '
+          AppLocalizations.of(context).walletRechargedMsg(_currency, amount.toStringAsFixed(0)) +
           '$_currency ${_balance.toStringAsFixed(2)}',
           success: true,
         );
@@ -93,7 +94,7 @@ class _PaymentViewState extends State<PaymentView> {
 
       final paymentUrl = result.paymentUrl;
       if (paymentUrl == null || paymentUrl.isEmpty) {
-        _snack('Payment could not be started. Please try again.');
+        _snack(AppLocalizations.of(context).walletPaymentFailed);
         return;
       }
 
@@ -128,17 +129,16 @@ class _PaymentViewState extends State<PaymentView> {
       if (last.isCompleted) {
         _rechargeAmountCtrl.clear();
         _snack(
-          'Recharged $_currency ${amount.toStringAsFixed(0)} — new balance '
+          AppLocalizations.of(context).walletRechargedMsg(_currency, amount.toStringAsFixed(0)) +
           '$_currency ${last.balance.toStringAsFixed(2)}',
           success: true,
         );
         unawaited(_loadData());
       } else if (last.isFailed) {
-        _snack('Payment was not completed.');
+        _snack(AppLocalizations.of(context).walletPaymentNotCompleted);
       } else {
         _snack(
-          "Still confirming your payment — your balance updates "
-          "automatically once it clears.",
+          AppLocalizations.of(context).walletStillConfirming,
         );
       }
     } on ApiError catch (e) {
@@ -157,6 +157,7 @@ class _PaymentViewState extends State<PaymentView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isNegative = _balance < 0;
     return Scaffold(
       backgroundColor: AppColors.grey50,
@@ -178,7 +179,7 @@ class _PaymentViewState extends State<PaymentView> {
                               color: AppColors.primary,
                               size: context.widthPct(26)),
                           SizedBox(width: context.widthPct(8)),
-                          Text('Wallet',
+                          Text(l10n.walletTitle,
                               style: AppTextStyles.h2(context).copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold)),
@@ -210,7 +211,7 @@ class _PaymentViewState extends State<PaymentView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('BALANCE',
+                            Text(l10n.walletBalanceLabel,
                                 style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.8),
                                     fontSize: context.fontPct(11),
@@ -227,7 +228,7 @@ class _PaymentViewState extends State<PaymentView> {
                             if (isNegative) ...[
                               SizedBox(height: context.heightPct(8)),
                               Text(
-                                "Your balance is negative — recharge to keep requesting trips.",
+                                AppLocalizations.of(context).walletNegativeBalance,
                                 style: TextStyle(
                                     color: Colors.white,
                                     fontSize: context.fontPct(12)),
@@ -241,7 +242,7 @@ class _PaymentViewState extends State<PaymentView> {
                       _rechargeSection(context),
                       SizedBox(height: context.heightPct(28)),
 
-                      Text('Recent Transactions',
+                      Text(l10n.walletRecentTransactions,
                           style: AppTextStyles.h3(context)
                               .copyWith(fontWeight: FontWeight.bold)),
                       SizedBox(height: context.heightPct(12)),
@@ -250,7 +251,7 @@ class _PaymentViewState extends State<PaymentView> {
                         Center(
                           child: Padding(
                             padding: const EdgeInsets.all(32),
-                            child: Text('No transactions yet',
+                            child: Text(l10n.walletNoTransactions,
                                 style: AppTextStyles.bodyMedium(context)
                                     .copyWith(color: AppColors.textSecondary)),
                           ),
@@ -274,6 +275,7 @@ class _PaymentViewState extends State<PaymentView> {
   }
 
   Widget _rechargeSection(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(context.widthPct(20)),
@@ -291,7 +293,7 @@ class _PaymentViewState extends State<PaymentView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('RECHARGE BALANCE',
+          Text(l10n.walletRechargeBalance,
               style: TextStyle(
                   fontSize: 10,
                   color: AppColors.textSecondary,
@@ -318,7 +320,7 @@ class _PaymentViewState extends State<PaymentView> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: 'Custom amount ($_currency)',
+              hintText: l10n.walletCustomAmount(_currency),
               filled: true,
               fillColor: AppColors.grey50,
               contentPadding:
@@ -334,7 +336,7 @@ class _PaymentViewState extends State<PaymentView> {
             children: [
               Expanded(
                 child: _MethodOption(
-                  label: 'Mobile Wallet',
+                  label: l10n.walletMobileWallet,
                   selected: _rechargeMethod == 'wallet',
                   onTap: () => setState(() => _rechargeMethod = 'wallet'),
                 ),
@@ -342,7 +344,7 @@ class _PaymentViewState extends State<PaymentView> {
               SizedBox(width: context.widthPct(8)),
               Expanded(
                 child: _MethodOption(
-                  label: 'Card',
+                  label: l10n.walletCardMethod,
                   selected: _rechargeMethod == 'card',
                   onTap: () => setState(() => _rechargeMethod = 'card'),
                 ),
@@ -369,7 +371,7 @@ class _PaymentViewState extends State<PaymentView> {
                         final amount =
                             double.tryParse(_rechargeAmountCtrl.text.trim());
                         if (amount == null || amount <= 0) {
-                          _snack('Enter a valid amount');
+                          _snack(AppLocalizations.of(context).walletInvalidAmount);
                           return;
                         }
                         _recharge(amount);
@@ -381,7 +383,7 @@ class _PaymentViewState extends State<PaymentView> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: Colors.white),
                       )
-                    : const Text('RECHARGE',
+                    : Text(l10n.walletRecharge,
                         style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,

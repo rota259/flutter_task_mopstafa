@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
 import '../cubit/notifications_cubit.dart';
@@ -50,6 +51,7 @@ class _NotificationsViewState extends State<NotificationsView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.grey50,
       body: SafeArea(
@@ -70,7 +72,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                   ),
                   SizedBox(width: context.widthPct(12)),
                   Text(
-                    'Inbox',
+                    l10n.notifInbox,
                     style: AppTextStyles.h1(context).copyWith(fontWeight: FontWeight.bold),
                   ),
                 ],
@@ -97,7 +99,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                             SizedBox(height: context.heightPct(12)),
                             TextButton(
                               onPressed: () => context.read<NotificationsCubit>().load(),
-                              child: const Text('Retry'),
+                              child: Text(l10n.actionRetry),
                             ),
                           ],
                         ),
@@ -107,12 +109,10 @@ class _NotificationsViewState extends State<NotificationsView> {
 
                   final loaded = state as NotificationsLoaded;
                   if (loaded.notifications.isEmpty) {
-                    return const EmptyState(
+                    return EmptyState(
                       icon: Icons.notifications_none_outlined,
-                      title: 'No notifications yet',
-                      message:
-                          'Trip updates, offers and safety alerts will appear '
-                          'here.',
+                      title: l10n.notifEmptyTitle,
+                      message: l10n.notifEmptyMessage,
                     );
                   }
 

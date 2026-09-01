@@ -7,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/debouncer.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../injection_container.dart';
 import '../../map/data/repos/places_repo.dart';
 import '../../trip/data/repos/maps_repo.dart';
@@ -104,7 +105,7 @@ class _SearchLocationViewState extends State<SearchLocationView> {
     final picked = await context.push<LatLng>('/home/pick-on-map');
     if (picked == null || !mounted) return;
 
-    String address = 'Pinned location';
+    String address = AppLocalizations.of(context).pinnedLocation;
     try {
       final geo = await sl<MapsRepo>().reverseGeocode(picked);
       if (geo.address != null && geo.address!.isNotEmpty) {
@@ -177,9 +178,10 @@ class _SearchLocationViewState extends State<SearchLocationView> {
 
   @override
   Widget build(BuildContext context) {
-    String title = 'Where to?';
-    if (widget.locationType == 'home') title = 'Set Home Address';
-    if (widget.locationType == 'work') title = 'Set Work Address';
+    final l10n = AppLocalizations.of(context);
+    String title = l10n.searchWhereTo;
+    if (widget.locationType == 'home') title = l10n.searchSetHomeAddress;
+    if (widget.locationType == 'work') title = l10n.searchSetWorkAddress;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -201,7 +203,7 @@ class _SearchLocationViewState extends State<SearchLocationView> {
                   onChanged: _onChanged,
                   autofocus: true,
                   decoration: InputDecoration(
-                    hintText: 'Search places in Egypt…',
+                    hintText: l10n.searchHint,
                     prefixIcon:
                         Icon(Icons.search, color: AppColors.textSecondary),
                     suffixIcon: _searchController.text.isNotEmpty
@@ -232,10 +234,10 @@ class _SearchLocationViewState extends State<SearchLocationView> {
                     backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                     child: Icon(Icons.map_outlined, color: AppColors.primary),
                   ),
-                  title: Text('Pick on map',
+                  title: Text(l10n.searchPickOnMap,
                       style: AppTextStyles.bodyLarge(context)
                           .copyWith(fontWeight: FontWeight.bold)),
-                  subtitle: Text('Tap to choose a location on the map',
+                  subtitle: Text(l10n.searchPickOnMapSubtitle,
                       style: AppTextStyles.bodySmall(context)),
                   onTap: _pickOnMap,
                 ),
@@ -257,7 +259,7 @@ class _SearchLocationViewState extends State<SearchLocationView> {
                         Padding(
                           padding: EdgeInsets.fromLTRB(context.widthPct(16), 0,
                               context.widthPct(16), context.heightPct(4)),
-                          child: Text('Saved places',
+                          child: Text(l10n.searchSavedPlaces,
                               style: AppTextStyles.bodySmall(context).copyWith(
                                 color: AppColors.textSecondary,
                                 fontWeight: FontWeight.bold,
@@ -295,7 +297,7 @@ class _SearchLocationViewState extends State<SearchLocationView> {
                         child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Text(
-                            'Search is temporarily unavailable. Please try again shortly.',
+                            l10n.searchUnavailable,
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodyMedium(context)
                                 .copyWith(color: AppColors.grey500),
@@ -307,7 +309,7 @@ class _SearchLocationViewState extends State<SearchLocationView> {
                             child: Padding(
                               padding: const EdgeInsets.all(24),
                               child: Text(
-                                'Search for a city, street, or landmark in Egypt.',
+                                l10n.searchPrompt,
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.bodyMedium(context)
                                     .copyWith(color: AppColors.grey500),

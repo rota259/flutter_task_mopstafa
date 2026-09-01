@@ -4,6 +4,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/pressable_scale.dart';
@@ -27,13 +28,13 @@ Future<void> showAddContactOptions(BuildContext context) {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Add trusted contact',
+          Text(AppLocalizations.of(context).cpAddTrusted,
               style: AppTextStyles.h3(sheetCtx), textAlign: TextAlign.center),
           SizedBox(height: sheetCtx.heightPct(16)),
           _OptionTile(
             icon: Icons.contacts_outlined,
-            title: 'Choose from Contacts',
-            subtitle: "Pick from your phone's contact list",
+            title: AppLocalizations.of(context).cpChooseFromContacts,
+            subtitle: AppLocalizations.of(context).cpPickFromList,
             onTap: () {
               // Pop with the SHEET's context, then continue with the outer
               // context — that's the one holding the SafetyCubit provider.
@@ -44,8 +45,8 @@ Future<void> showAddContactOptions(BuildContext context) {
           SizedBox(height: sheetCtx.heightPct(10)),
           _OptionTile(
             icon: Icons.edit_outlined,
-            title: 'Enter Manually',
-            subtitle: 'Type the name and phone number',
+            title: AppLocalizations.of(context).cpEnterManually,
+            subtitle: AppLocalizations.of(context).cpEnterManuallySub,
             onTap: () {
               Navigator.pop(sheetCtx);
               showEmergencyContactDialog(context);
@@ -131,6 +132,7 @@ Future<void> pickDeviceContactAndSave(BuildContext context) async {
     // Permanently denied means request() returns immediately without showing
     // a prompt — don't loop retrying, just point at app settings.
     _showPermissionDeniedSnack(
+      context,
       messenger,
       permanentlyDenied: status.isPermanentlyDenied,
     );
@@ -142,8 +144,8 @@ Future<void> pickDeviceContactAndSave(BuildContext context) async {
     picked = await FlutterContacts.openExternalPick();
   } catch (_) {
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text("Couldn't open your contacts. Please try again."),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).cpCouldNotOpen),
       ),
     );
     return;
@@ -164,7 +166,7 @@ Future<void> pickDeviceContactAndSave(BuildContext context) async {
 
   if (phones.isEmpty) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('That contact has no phone number.')),
+      SnackBar(content: Text(AppLocalizations.of(context).cpNoPhone)),
     );
     return;
   }
@@ -173,12 +175,13 @@ Future<void> pickDeviceContactAndSave(BuildContext context) async {
   final phone = phones.first.number.trim();
 
   await cubit.addContact(
-    name: name.isEmpty ? 'Unnamed contact' : name,
+    name: name.isEmpty ? AppLocalizations.of(context).cpUnnamed : name,
     phone: phone,
   );
 }
 
 void _showPermissionDeniedSnack(
+  BuildContext context,
   ScaffoldMessengerState messenger, {
   required bool permanentlyDenied,
 }) {
@@ -186,12 +189,11 @@ void _showPermissionDeniedSnack(
     SnackBar(
       content: Text(
         permanentlyDenied
-            ? 'Contacts permission is disabled. Enable it from app settings '
-                'to pick a contact.'
-            : 'Contacts permission is needed to pick from your contacts.',
+            ? AppLocalizations.of(context).cpPermDisabled
+            : AppLocalizations.of(context).cpPermNeeded,
       ),
       action: SnackBarAction(
-        label: 'Open Settings',
+        label: AppLocalizations.of(context).cpOpenSettings,
         onPressed: () => openAppSettings(),
       ),
       duration: const Duration(seconds: 6),

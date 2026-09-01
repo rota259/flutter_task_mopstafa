@@ -9,6 +9,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/map_tile_config.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../l10n/app_localizations.dart';
 
 class PickOnMapView extends StatefulWidget {
   const PickOnMapView({super.key});
@@ -40,9 +41,10 @@ class _PickOnMapViewState extends State<PickOnMapView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pick destination'),
+        title: Text(l10n.pickDestinationTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
@@ -110,7 +112,7 @@ class _PickOnMapViewState extends State<PickOnMapView> {
             ),
             onPressed: _picked != null ? () => context.pop(_picked) : null,
             child: Text(
-              _picked != null ? 'Confirm location' : 'Tap on the map to pick',
+              _picked != null ? l10n.pickConfirmLocation : l10n.pickTapToPick,
               style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,

@@ -1,5 +1,5 @@
 name: za2zo2a
-description: "A new Flutter project."
+description: "Za2zo2a — a full-stack, bilingual (AR/EN) ride-hailing app for riders and drivers, with live tracking, in-ride safety, chat, ratings and wallet payments."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

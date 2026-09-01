@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/pressable_scale.dart';
@@ -69,7 +70,7 @@ class _EditProfileViewState extends State<EditProfileView> {
       setState(() => _pendingPhotoUrl = updatedUser.photoUrl);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not upload photo. Please try again.');
+      setState(() => _error = AppLocalizations.of(context).editPhotoError);
     } finally {
       if (mounted) setState(() => _isUploadingPhoto = false);
     }
@@ -81,7 +82,7 @@ class _EditProfileViewState extends State<EditProfileView> {
     final email = _emailController.text.trim();
     final phone = _phoneController.text.trim();
     if (name.isEmpty || email.isEmpty || phone.isEmpty) {
-      setState(() => _error = 'All fields are required.');
+      setState(() => _error = AppLocalizations.of(context).editAllRequired);
       return;
     }
 
@@ -103,7 +104,7 @@ class _EditProfileViewState extends State<EditProfileView> {
       setState(() => _error = e.message);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Something went wrong. Please try again.');
+      setState(() => _error = AppLocalizations.of(context).editGenericError);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -111,6 +112,7 @@ class _EditProfileViewState extends State<EditProfileView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final authState = context.watch<AuthCubit>().state;
     final currentPhoto =
         _pendingPhotoUrl ?? (authState is Authenticated ? authState.user.photoUrl : null);
@@ -124,7 +126,7 @@ class _EditProfileViewState extends State<EditProfileView> {
           icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => context.pop(),
         ),
-        title: Text('Edit Profile', style: AppTextStyles.h2(context)),
+        title: Text(l10n.editProfileTitle, style: AppTextStyles.h2(context)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -146,7 +148,7 @@ class _EditProfileViewState extends State<EditProfileView> {
             Center(
               child: TextButton(
                 onPressed: _pickPhoto,
-                child: const Text('Change photo'),
+                child: Text(l10n.editChangePhoto),
               ),
             ),
             SizedBox(height: context.heightPct(16)),
@@ -160,19 +162,19 @@ class _EditProfileViewState extends State<EditProfileView> {
             ],
             TextField(
               controller: _nameController,
-              decoration: _fieldDecoration(context, 'Full Name'),
+              decoration: _fieldDecoration(context, l10n.authFullName),
             ),
             SizedBox(height: context.heightPct(16)),
             TextField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
-              decoration: _fieldDecoration(context, 'Email Address'),
+              decoration: _fieldDecoration(context, l10n.profileEmail),
             ),
             SizedBox(height: context.heightPct(16)),
             TextField(
               controller: _phoneController,
               keyboardType: TextInputType.phone,
-              decoration: _fieldDecoration(context, 'Phone Number'),
+              decoration: _fieldDecoration(context, l10n.profilePhone),
             ),
             SizedBox(height: context.heightPct(28)),
             PressableScale(
@@ -198,7 +200,7 @@ class _EditProfileViewState extends State<EditProfileView> {
                         ),
                       )
                     : Text(
-                        'Save Changes',
+                        l10n.editSaveChanges,
                         style: AppTextStyles.button(context)
                             .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                       ),

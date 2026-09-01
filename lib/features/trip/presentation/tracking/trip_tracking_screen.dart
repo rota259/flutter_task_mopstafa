@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/constants/map_tile_config.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/animated_fare_text.dart';
@@ -281,10 +282,10 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _addrRow(context, Icons.my_location, AppColors.primary,
-            t?.origin?.address ?? 'Pickup'),
+            t?.origin?.address ?? AppLocalizations.of(context).tripPickup),
         SizedBox(height: context.heightPct(8)),
         _addrRow(context, Icons.location_on, AppColors.darkRed,
-            t?.destination?.address ?? 'Destination'),
+            t?.destination?.address ?? AppLocalizations.of(context).tripDestination),
         if (t?.distanceKm != null || t?.fare != null) ...[
           SizedBox(height: context.heightPct(14)),
           Container(
@@ -425,7 +426,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         if (state.searchTimedOut) ...[
           Icon(Icons.search_off_rounded, size: context.widthPct(36), color: AppColors.darkRed),
           SizedBox(height: context.heightPct(8)),
-          Text('No drivers found nearby',
+          Text(AppLocalizations.of(context).tripNoDriversNearby,
               textAlign: TextAlign.center,
               style: AppTextStyles.h3(context)),
           SizedBox(height: context.heightPct(16)),
@@ -434,7 +435,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               Expanded(
                 child: _outlinedButton(
                   context,
-                  label: 'Cancel',
+                  label: AppLocalizations.of(context).actionCancel,
                   onPressed:
                       state.actionInFlight ? null : () => _confirmCancel(context),
                 ),
@@ -443,7 +444,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               Expanded(
                 child: _primaryButton(
                   context,
-                  label: 'Keep searching',
+                  label: AppLocalizations.of(context).tripKeepSearching,
                   onPressed: state.actionInFlight
                       ? null
                       : () => context.read<TripTrackingCubit>().retry(),
@@ -457,7 +458,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               _SearchPulseIcon(size: context.widthPct(38)),
               SizedBox(width: context.widthPct(14)),
               Expanded(
-                child: Text('Looking for a driver…',
+                child: Text(AppLocalizations.of(context).tripLookingForDriver,
                     style: AppTextStyles.h3(context)),
               ),
             ],
@@ -465,7 +466,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           SizedBox(height: context.heightPct(18)),
           _outlinedButton(
             context,
-            label: 'Cancel request',
+            label: AppLocalizations.of(context).tripCancelRequest,
             onPressed: state.actionInFlight ? null : () => _confirmCancel(context),
           ),
         ],
@@ -484,7 +485,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         Row(
           children: [
             Expanded(
-              child: Text('Driver on the way', style: AppTextStyles.h3(context)),
+              child: Text(AppLocalizations.of(context).tripDriverOnWay, style: AppTextStyles.h3(context)),
             ),
             _chatButton(context, state),
             if (eta != null)
@@ -538,7 +539,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                       Text(driver.vehicleLabel,
                           style: AppTextStyles.bodySmall(context)),
                     if (driver?.plate != null && driver!.plate!.isNotEmpty)
-                      Text('Plate: ${driver.plate}',
+                      Text(AppLocalizations.of(context).tripPlate(driver.plate ?? ''),
                           style: AppTextStyles.bodySmall(context)),
                   ],
                 ),
@@ -563,7 +564,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         SizedBox(height: context.heightPct(16)),
         _outlinedButton(
           context,
-          label: 'Cancel trip',
+          label: AppLocalizations.of(context).tripCancelTrip,
           onPressed: state.actionInFlight ? null : () => _confirmCancel(context),
         ),
       ],
@@ -580,7 +581,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       onPressed: () => openTripChat(
         context,
         tripId: tripId,
-        otherName: state.driver?.name ?? 'Driver',
+        otherName: state.driver?.name ?? AppLocalizations.of(context).tripDriver,
       ),
     );
   }
@@ -603,7 +604,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
             ),
             SizedBox(width: context.widthPct(12)),
             Expanded(
-              child: Text('On the way to your destination',
+              child: Text(AppLocalizations.of(context).tripOnTheWay,
                   style: AppTextStyles.h3(context)),
             ),
             _chatButton(context, state),
@@ -611,7 +612,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         ),
         SizedBox(height: context.heightPct(14)),
         _addrRow(context, Icons.location_on, AppColors.darkRed,
-            state.trip?.destination?.address ?? 'Destination'),
+            state.trip?.destination?.address ?? AppLocalizations.of(context).tripDestination),
       ],
     );
   }
@@ -623,10 +624,10 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         children: [
           Icon(Icons.check_circle_rounded, color: AppColors.success, size: context.widthPct(44)),
           SizedBox(height: context.heightPct(10)),
-          Text('Thanks for your feedback!', style: AppTextStyles.h3(context)),
+          Text(AppLocalizations.of(context).tripThanksFeedback, style: AppTextStyles.h3(context)),
           SizedBox(height: context.heightPct(16)),
           _primaryButton(context,
-              label: 'Done', onPressed: () => context.go('/home')),
+              label: AppLocalizations.of(context).actionDone, onPressed: () => context.go('/home')),
         ],
       );
     }
@@ -635,7 +636,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Trip completed', style: AppTextStyles.h3(context)),
+        Text(AppLocalizations.of(context).tripCompleted, style: AppTextStyles.h3(context)),
         if (fare != null) ...[
           SizedBox(height: context.heightPct(8)),
           AnimatedFareText(
@@ -648,7 +649,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           ),
         ],
         SizedBox(height: context.heightPct(18)),
-        Text('Rate your driver', style: AppTextStyles.bodyLarge(context)),
+        Text(AppLocalizations.of(context).tripRateYourDriver, style: AppTextStyles.bodyLarge(context)),
         SizedBox(height: context.heightPct(8)),
         Center(
           child: RatingBar.builder(
@@ -666,7 +667,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           controller: _commentController,
           style: AppTextStyles.bodyMedium(context),
           decoration: InputDecoration(
-            hintText: 'Add a comment (optional)',
+            hintText: AppLocalizations.of(context).tripAddComment,
             hintStyle: AppTextStyles.bodyMedium(context)
                 .copyWith(color: AppColors.textSecondary),
             filled: true,
@@ -680,7 +681,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         SizedBox(height: context.heightPct(16)),
         _primaryButton(
           context,
-          label: 'Submit rating',
+          label: AppLocalizations.of(context).tripSubmitRating,
           busy: state.actionInFlight,
           onPressed: state.actionInFlight
               ? null
@@ -711,18 +712,18 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           ),
         ),
         SizedBox(height: context.heightPct(12)),
-        Text('Trip cancelled',
+        Text(AppLocalizations.of(context).tripCancelled,
             textAlign: TextAlign.center, style: AppTextStyles.h3(context)),
         if (state.trip?.cancelReason != null) ...[
           SizedBox(height: context.heightPct(6)),
-          Text('Reason: ${state.trip!.cancelReason}',
+          Text(AppLocalizations.of(context).tripCancelReason(state.trip!.cancelReason ?? ''),
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium(context)
                   .copyWith(color: AppColors.textSecondary)),
         ],
         SizedBox(height: context.heightPct(18)),
         _primaryButton(context,
-            label: 'Back to home', onPressed: () => context.go('/home')),
+            label: AppLocalizations.of(context).tripBackToHome, onPressed: () => context.go('/home')),
       ],
     );
   }
@@ -773,11 +774,11 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               ),
             ),
             SizedBox(height: ctx.heightPct(14)),
-            Text('Cancel trip?',
+            Text(AppLocalizations.of(context).tripCancelTripQ,
                 textAlign: TextAlign.center, style: AppTextStyles.h3(ctx)),
             SizedBox(height: ctx.heightPct(8)),
             Text(
-              'Are you sure you want to cancel this trip?',
+              AppLocalizations.of(context).tripCancelConfirmBody,
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium(ctx)
                   .copyWith(color: AppColors.textSecondary),
@@ -796,7 +797,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                     ),
                   ),
                   onPressed: () => Navigator.pop(ctx, 'Cancelled by rider'),
-                  child: Text('Yes, cancel',
+                  child: Text(AppLocalizations.of(context).tripYesCancel,
                       style: AppTextStyles.button(ctx)
                           .copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
@@ -811,7 +812,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                     padding: EdgeInsets.symmetric(vertical: ctx.heightPct(15)),
                   ),
                   onPressed: () => Navigator.pop(ctx),
-                  child: Text('No, keep it',
+                  child: Text(AppLocalizations.of(context).tripNoKeepIt,
                       style: AppTextStyles.button(ctx)
                           .copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
                 ),
@@ -923,7 +924,7 @@ class _PulsingPinCardState extends State<_PulsingPinCard>
       },
       child: Column(
         children: [
-          Text('Share this PIN with your driver',
+          Text(AppLocalizations.of(context).tripSharePin,
               style: AppTextStyles.bodyMedium(context)
                   .copyWith(color: AppColors.textSecondary)),
           SizedBox(height: context.heightPct(6)),

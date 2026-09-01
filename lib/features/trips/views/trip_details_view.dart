@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/utils/responsive.dart';
@@ -66,7 +67,7 @@ class _TripDetailsViewState extends State<TripDetailsView> {
           icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => context.pop(),
         ),
-        title: Text('Trip Details', style: AppTextStyles.h2(context)),
+        title: Text(AppLocalizations.of(context).tdTitle, style: AppTextStyles.h2(context)),
         centerTitle: true,
       ),
       body: _buildBody(context),
@@ -80,9 +81,9 @@ class _TripDetailsViewState extends State<TripDetailsView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error ?? 'Trip not found', textAlign: TextAlign.center),
+            Text(_error ?? AppLocalizations.of(context).tdNotFound, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            ElevatedButton(onPressed: _load, child: const Text('Retry')),
+            ElevatedButton(onPressed: _load, child: Text(AppLocalizations.of(context).actionRetry)),
           ],
         ),
       );
@@ -112,7 +113,7 @@ class _TripDetailsViewState extends State<TripDetailsView> {
                       borderRadius: BorderRadius.circular(context.widthPct(6)),
                     ),
                     child: Text(
-                      cancelled ? 'Cancelled' : 'Completed',
+                      cancelled ? AppLocalizations.of(context).tdCancelled : AppLocalizations.of(context).tdCompleted,
                       style: AppTextStyles.bodySmall(context).copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -130,7 +131,7 @@ class _TripDetailsViewState extends State<TripDetailsView> {
                 SizedBox(height: context.heightPct(12)),
                 _InfoRow(
                   icon: Icons.event,
-                  label: 'Date',
+                  label: AppLocalizations.of(context).tdDate,
                   value: '${trip.date}${trip.time.isNotEmpty ? '  •  ${trip.time}' : ''}',
                 ),
               ],
@@ -138,7 +139,7 @@ class _TripDetailsViewState extends State<TripDetailsView> {
                 SizedBox(height: context.heightPct(8)),
                 _InfoRow(
                   icon: Icons.straighten,
-                  label: 'Distance',
+                  label: AppLocalizations.of(context).tdDistance,
                   value: '${trip.distanceKm!.toStringAsFixed(1)} km',
                 ),
               ],
@@ -153,7 +154,7 @@ class _TripDetailsViewState extends State<TripDetailsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Route',
+              Text(AppLocalizations.of(context).tdRoute,
                   style: AppTextStyles.h3(context)
                       .copyWith(fontWeight: FontWeight.bold)),
               SizedBox(height: context.heightPct(12)),
@@ -177,9 +178,9 @@ class _TripDetailsViewState extends State<TripDetailsView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _labelled(context, 'Pickup', trip.pickup),
+                        _labelled(context, AppLocalizations.of(context).tripPickup, trip.pickup),
                         SizedBox(height: context.heightPct(18)),
-                        _labelled(context, 'Drop-off', trip.dropoff),
+                        _labelled(context, AppLocalizations.of(context).tdDropoff, trip.dropoff),
                       ],
                     ),
                   ),
@@ -196,13 +197,13 @@ class _TripDetailsViewState extends State<TripDetailsView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('People',
+                Text(AppLocalizations.of(context).tdPeople,
                     style: AppTextStyles.h3(context)
                         .copyWith(fontWeight: FontWeight.bold)),
                 if (trip.driverName != null) ...[
                   SizedBox(height: context.heightPct(12)),
                   _Person(
-                    role: 'Driver',
+                    role: AppLocalizations.of(context).roleDriver,
                     name: trip.driverName!,
                     rating: trip.driverRating,
                   ),
@@ -210,7 +211,7 @@ class _TripDetailsViewState extends State<TripDetailsView> {
                 if (trip.riderName != null) ...[
                   SizedBox(height: context.heightPct(12)),
                   _Person(
-                    role: 'Rider',
+                    role: AppLocalizations.of(context).roleRider,
                     name: trip.riderName!,
                     rating: trip.riderRating,
                   ),

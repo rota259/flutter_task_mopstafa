@@ -47,3 +47,12 @@ app.*.map.json
 # Real API keys — never commit. Copy api_keys.example.dart to api_keys.dart
 # and fill in real values; api_keys.dart is gitignored.
 lib/core/constants/api_keys.dart
+
+# Scratch / analysis dumps (do not commit)
+analyze_*.txt
+analyze_out.json
+current_errors*.txt
+final_analyze*.txt
+tools_output.txt
+*_report.md
+fix_*.py

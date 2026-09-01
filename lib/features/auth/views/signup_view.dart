@@ -8,6 +8,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/pressable_scale.dart';
+import '../../../l10n/app_localizations.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import 'verify_otp_view.dart';
@@ -72,6 +73,7 @@ class _SignupViewState extends State<SignupView> {
       },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
+        final l10n = AppLocalizations.of(context);
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
@@ -90,24 +92,24 @@ class _SignupViewState extends State<SignupView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Create Account', style: AppTextStyles.h1(context)),
+                    Text(l10n.authCreateAccount, style: AppTextStyles.h1(context)),
                     SizedBox(height: context.heightPct(8)),
                     Text(
-                      'Sign up to book rides',
+                      l10n.authSignupSubtitle,
                       style: AppTextStyles.bodyMedium(context)
                           .copyWith(color: AppColors.textSecondary),
                     ),
                     SizedBox(height: context.heightPct(28)),
                     CustomTextField(
                       controller: _name,
-                      hintText: 'Full Name',
+                      hintText: l10n.authFullName,
                       prefixIcon: const Icon(Icons.person_outline),
                       validator: Validators.name,
                     ),
                     SizedBox(height: context.heightPct(16)),
                     CustomTextField(
                       controller: _phone,
-                      hintText: 'Phone Number (01XXXXXXXXX)',
+                      hintText: l10n.authPhoneHint,
                       prefixIcon: const Icon(Icons.phone_outlined),
                       keyboardType: TextInputType.phone,
                       validator: Validators.phone,
@@ -115,7 +117,7 @@ class _SignupViewState extends State<SignupView> {
                     SizedBox(height: context.heightPct(16)),
                     CustomTextField(
                       controller: _email,
-                      hintText: 'Email address',
+                      hintText: l10n.authEmailAddressHint,
                       prefixIcon: const Icon(Icons.email_outlined),
                       keyboardType: TextInputType.emailAddress,
                       validator: Validators.email,
@@ -123,7 +125,7 @@ class _SignupViewState extends State<SignupView> {
                     SizedBox(height: context.heightPct(16)),
                     CustomTextField(
                       controller: _password,
-                      hintText: 'Password',
+                      hintText: l10n.authPassword,
                       prefixIcon: const Icon(Icons.lock_outline),
                       obscureText: _obscure,
                       validator: Validators.password,
@@ -158,7 +160,7 @@ class _SignupViewState extends State<SignupView> {
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2.4, color: Colors.white),
                                 )
-                              : Text('Sign Up',
+                              : Text(l10n.authSignUpButton,
                                   style: AppTextStyles.button(context)),
                         ),
                       ),
@@ -168,11 +170,11 @@ class _SignupViewState extends State<SignupView> {
                       child: Wrap(
                         alignment: WrapAlignment.center,
                         children: [
-                          Text("Already have an account? ",
+                          Text(l10n.authHaveAccountPrompt,
                               style: AppTextStyles.bodyMedium(context)),
                           GestureDetector(
                             onTap: isLoading ? null : () => context.pop(),
-                            child: Text('Sign in',
+                            child: Text(l10n.authSignIn,
                                 style: AppTextStyles.bodyMedium(context)
                                     .copyWith(
                                         color: AppColors.primary,
