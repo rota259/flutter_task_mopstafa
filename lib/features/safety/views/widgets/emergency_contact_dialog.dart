@@ -11,6 +11,8 @@ import '../../../../core/widgets/trip_bottom_sheet.dart';
 import '../../cubit/safety_cubit.dart';
 import '../../data/models/emergency_contact_model.dart';
 
+part 'emergency_contact_parts.dart';
+
 /// Add/edit a trusted emergency contact. Pass [existing] to edit in place;
 /// leave it null to add a new one. Saves straight to [SafetyCubit], which
 /// persists it to SharedPreferences.
@@ -102,26 +104,7 @@ class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  padding: EdgeInsets.all(context.widthPct(14)),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _isEditing ? Icons.person_outline : Icons.person_add_alt_1,
-                    color: AppColors.primary,
-                    size: context.widthPct(28),
-                  ),
-                ),
-              ),
-              SizedBox(height: context.heightPct(14)),
-              Text(
-                _isEditing ? AppLocalizations.of(context).ecEditTitle : AppLocalizations.of(context).cpAddTrusted,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.h3(context),
-              ),
+              _ContactSheetHeader(isEditing: _isEditing),
               SizedBox(height: context.heightPct(20)),
               TextFormField(
                 controller: _nameController,
@@ -151,44 +134,7 @@ class _EmergencyContactSheetState extends State<_EmergencyContactSheet> {
                 onFieldSubmitted: (_) => _save(),
               ),
               SizedBox(height: context.heightPct(22)),
-              PressableScale(
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      elevation: 0,
-                      padding: EdgeInsets.symmetric(vertical: context.heightPct(15)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(context.widthPct(50)),
-                      ),
-                    ),
-                    onPressed: _save,
-                    child: Text(
-                      _isEditing ? AppLocalizations.of(context).actionSave : AppLocalizations.of(context).ecAddContact,
-                      style: AppTextStyles.button(context)
-                          .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(height: context.heightPct(10)),
-              PressableScale(
-                child: SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: context.heightPct(15)),
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(
-                      AppLocalizations.of(context).actionCancel,
-                      style: AppTextStyles.button(context)
-                          .copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-              ),
+              _ContactSheetButtons(isEditing: _isEditing, onSave: _save),
             ],
           ),
         ),
