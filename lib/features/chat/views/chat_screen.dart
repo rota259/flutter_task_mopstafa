@@ -10,6 +10,7 @@ import 'widgets/chat_bubble.dart';
 import 'widgets/chat_composer.dart';
 
 part 'chat_screen_parts.dart';
+part 'chat_screen_footer.dart';
 
 /// Shared in-trip chat screen used by BOTH the rider and driver apps.
 ///
