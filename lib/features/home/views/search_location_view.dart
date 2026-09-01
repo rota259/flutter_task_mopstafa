@@ -15,6 +15,9 @@ import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import 'widgets/save_location_sheet.dart';
 
+part 'widgets/search_location_parts.dart';
+part 'widgets/search_results.dart';
+
 class SearchLocationView extends StatefulWidget {
   final String locationType;
 
@@ -147,28 +150,6 @@ class _SearchLocationViewState extends State<SearchLocationView> {
     context.pop();
   }
 
-  String _labelTitle(String label) {
-    switch (label.toLowerCase()) {
-      case 'home':
-        return 'Home';
-      case 'work':
-        return 'Work';
-      default:
-        return label[0].toUpperCase() + label.substring(1);
-    }
-  }
-
-  IconData _labelIcon(String label) {
-    switch (label.toLowerCase()) {
-      case 'home':
-        return Icons.home_outlined;
-      case 'work':
-        return Icons.work_outline;
-      default:
-        return Icons.push_pin_outlined;
-    }
-  }
-
   @override
   void dispose() {
     _debouncer.dispose();
@@ -196,157 +177,25 @@ class _SearchLocationViewState extends State<SearchLocationView> {
         children: [
           Column(
             children: [
-              Padding(
-                padding: EdgeInsets.all(context.widthPct(16)),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: _onChanged,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    hintText: l10n.searchHint,
-                    prefixIcon:
-                        Icon(Icons.search, color: AppColors.textSecondary),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _results = []);
-                            },
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: AppColors.grey100,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(context.widthPct(12)),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
+              _SearchField(
+                controller: _searchController,
+                onChanged: _onChanged,
+                onClear: () {
+                  _searchController.clear();
+                  setState(() => _results = []);
+                },
               ),
-
-              // Pick on map button — available for destination, home and work.
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: context.widthPct(16)),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                    child: Icon(Icons.map_outlined, color: AppColors.primary),
-                  ),
-                  title: Text(l10n.searchPickOnMap,
-                      style: AppTextStyles.bodyLarge(context)
-                          .copyWith(fontWeight: FontWeight.bold)),
-                  subtitle: Text(l10n.searchPickOnMapSubtitle,
-                      style: AppTextStyles.bodySmall(context)),
-                  onTap: _pickOnMap,
-                ),
-              ),
-
-              // Saved-location quick-select (destination only). Shown while the
-              // rider hasn't started typing, so it complements — not clutters —
-              // live search results.
+              _PickOnMapTile(onTap: _pickOnMap),
               if (widget.locationType == 'destination' && _results.isEmpty)
-                BlocBuilder<HomeCubit, HomeState>(
-                  builder: (context, state) {
-                    final saved = state is HomeLoaded
-                        ? state.savedLocations
-                        : const <SavedLocation>[];
-                    if (saved.isEmpty) return const SizedBox.shrink();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(context.widthPct(16), 0,
-                              context.widthPct(16), context.heightPct(4)),
-                          child: Text(l10n.searchSavedPlaces,
-                              style: AppTextStyles.bodySmall(context).copyWith(
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.bold,
-                              )),
-                        ),
-                        ...saved.map(
-                          (loc) => ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  AppColors.primary.withValues(alpha: 0.1),
-                              child: Icon(_labelIcon(loc.label),
-                                  color: AppColors.primary),
-                            ),
-                            title: Text(_labelTitle(loc.label),
-                                style: AppTextStyles.bodyLarge(context)
-                                    .copyWith(fontWeight: FontWeight.bold)),
-                            subtitle: Text(loc.address,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.bodySmall(context)),
-                            onTap: () => _onSavedTap(loc),
-                          ),
-                        ),
-                        Divider(color: AppColors.grey200, height: 1),
-                      ],
-                    );
-                  },
-                ),
-
+                _SavedPlacesSection(onTap: _onSavedTap),
               if (_isLoading) LinearProgressIndicator(color: AppColors.primary),
-
               Expanded(
-                child: _searchUnavailable
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            l10n.searchUnavailable,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.bodyMedium(context)
-                                .copyWith(color: AppColors.grey500),
-                          ),
-                        ),
-                      )
-                    : _results.isEmpty && !_isLoading
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                l10n.searchPrompt,
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.bodyMedium(context)
-                                    .copyWith(color: AppColors.grey500),
-                              ),
-                            ),
-                          )
-                        : ListView.builder(
-                            itemCount: _results.length,
-                            itemBuilder: (context, i) {
-                              final place = _results[i];
-                              return ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: AppColors.grey200,
-                                  child: Icon(
-                                    Icons.location_on,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                title: Text(
-                                  place.text.isNotEmpty
-                                      ? place.text
-                                      : place.placeName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.bodyLarge(context)
-                                      .copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                subtitle: Text(
-                                  place.placeName,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.bodySmall(context),
-                                ),
-                                onTap: () => _onSelected(place),
-                              );
-                            },
-                          ),
+                child: _SearchResults(
+                  results: _results,
+                  isLoading: _isLoading,
+                  unavailable: _searchUnavailable,
+                  onSelect: _onSelected,
+                ),
               ),
             ],
           ),
