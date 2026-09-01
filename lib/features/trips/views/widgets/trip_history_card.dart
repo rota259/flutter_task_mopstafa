@@ -7,6 +7,8 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/pressable_scale.dart';
 import '../../data/models/trip_model.dart';
 
+part 'trip_history_card_location.dart';
+
 /// A single trip rendered as its own self-contained, tappable card. Shared by
 /// the rider history, the driver history screen and the driver home history
 /// panel so every list uses one consistent, real-data card.
@@ -136,34 +138,6 @@ class TripHistoryCard extends StatelessWidget {
         ),
       ),
       ),
-    );
-  }
-}
-
-class _LocationText extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _LocationText({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTextStyles.bodySmall(context)
-              .copyWith(color: AppColors.textSecondary),
-        ),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style:
-              AppTextStyles.bodyMedium(context).copyWith(fontWeight: FontWeight.w500),
-        ),
-      ],
     );
   }
 }
