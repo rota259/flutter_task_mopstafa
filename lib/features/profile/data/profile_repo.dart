@@ -22,10 +22,10 @@ class ProfileRepo with RepositoryBase {
       final res = await _client.dio.patch(
         ApiEndpoints.usersMe,
         data: {
-          if (name != null) 'fullName': name,
-          if (email != null) 'email': email,
-          if (phone != null) 'phone': phone,
-          if (profilePhoto != null) 'profilePhoto': profilePhoto,
+          'fullName': ?name,
+          'email': ?email,
+          'phone': ?phone,
+          'profilePhoto': ?profilePhoto,
         },
       );
       final map = res.data is Map

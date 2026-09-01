@@ -137,7 +137,7 @@ class AppRouter {
       ),
       GoRoute(
         path: '/driver/dispatch',
-        redirect: (_, __) => '/driver/home',
+        redirect: (_, _) => '/driver/home',
       ),
       // Active trip: heading-to-pickup → PIN start → in-progress → complete.
       GoRoute(
