@@ -10,6 +10,8 @@ import '../cubit/role_selection_cubit.dart';
 import '../cubit/role_selection_state.dart';
 import '../widgets/role_card_widget.dart';
 
+part 'role_selection_parts.dart';
+
 class RoleSelectionView extends StatelessWidget {
   const RoleSelectionView({super.key});
 
@@ -24,14 +26,6 @@ class RoleSelectionView extends StatelessWidget {
 
 class _RoleSelectionBody extends StatelessWidget {
   const _RoleSelectionBody();
-
-  void _onContinue(BuildContext context, UserRole role) {
-    if (role == UserRole.driver) {
-      context.go('/driver/home');
-    } else {
-      context.go('/home');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,10 +43,10 @@ class _RoleSelectionBody extends StatelessWidget {
             child: Column(
               children: [
                 // ── Header ──────────────────────────────────────────────
-                _buildHeader(context),
+                const _RoleHeader(),
 
                 // ── Hero banner ──────────────────────────────────────────
-                _buildHeroBanner(context),
+                const _RoleHeroBanner(),
 
                 // ── Cards ────────────────────────────────────────────────
                 Expanded(
@@ -91,7 +85,7 @@ class _RoleSelectionBody extends StatelessWidget {
                             SizedBox(height: context.heightPct(28)),
 
                             // ── Continue button ───────────────────────────
-                            _buildContinueButton(context, state.selectedRole),
+                            _RoleContinueButton(role: state.selectedRole),
                             SizedBox(height: context.heightPct(12)),
                             Text(
                               AppLocalizations.of(context).roleTerms,
@@ -115,140 +109,4 @@ class _RoleSelectionBody extends StatelessWidget {
     );
   }
 
-  // ── Widgets ────────────────────────────────────────────────────────────────
-
-  Widget _buildHeader(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: context.widthPct(20),
-        vertical: context.heightPct(14),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'Za2zo2a',
-            style: AppTextStyles.h3(context).copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w800,
-              fontSize: context.fontPct(17),
-            ),
-          ),
-          GestureDetector(
-            onTap: () => context.go('/login'),
-            child: Container(
-              width: context.widthPct(32),
-              height: context.widthPct(32),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.grey200,
-              ),
-              child: Icon(
-                Icons.close_rounded,
-                size: context.widthPct(16),
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroBanner(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: context.heightPct(130),
-      margin: EdgeInsets.symmetric(horizontal: context.widthPct(20)),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(context.widthPct(14)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.grey400, AppColors.grey300],
-        ),
-      ),
-      child: Stack(
-        children: [
-          // Background pattern overlay
-          ClipRRect(
-            borderRadius: BorderRadius.circular(context.widthPct(14)),
-            child: Opacity(
-              opacity: 0.12,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [Colors.black, Colors.transparent],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Content
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: context.widthPct(20),
-              vertical: context.heightPct(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  AppLocalizations.of(context).roleChooseTitle,
-                  style: AppTextStyles.h2(context).copyWith(
-                    color: Colors.white,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black38,
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: context.heightPct(6)),
-                Text(
-                  AppLocalizations.of(context).roleChooseSub,
-                  style: AppTextStyles.bodySmall(
-                    context,
-                  ).copyWith(color: Colors.white70),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildContinueButton(BuildContext context, UserRole role) {
-    return PressableScale(
-      child: SizedBox(
-        width: double.infinity,
-        height: context.heightPct(52),
-        child: ElevatedButton(
-          onPressed: () => _onContinue(context, role),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(context.widthPct(50)),
-            ),
-            elevation: 0,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(AppLocalizations.of(context).actionContinue, style: AppTextStyles.button(context)),
-              SizedBox(width: context.widthPct(8)),
-              const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
