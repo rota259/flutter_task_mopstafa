@@ -15,6 +15,8 @@ import '../../auth/cubit/auth_state.dart';
 import '../data/profile_repo.dart';
 import 'widgets/rider_avatar.dart';
 
+part 'widgets/edit_profile_form.dart';
+
 /// Lets the rider update every editable field of their profile (photo, name,
 /// email, phone) through the single backend endpoint that already supports
 /// all of them (`PATCH /api/users/me`).
@@ -129,97 +131,16 @@ class _EditProfileViewState extends State<EditProfileView> {
         title: Text(l10n.editProfileTitle, style: AppTextStyles.h2(context)),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(context.widthPct(24)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: PressableScale(
-                onTap: _pickPhoto,
-                child: RiderAvatar(
-                  photoUrl: currentPhoto,
-                  radius: context.widthPct(46),
-                  isLoading: _isUploadingPhoto,
-                ),
-              ),
-            ),
-            SizedBox(height: context.heightPct(8)),
-            Center(
-              child: TextButton(
-                onPressed: _pickPhoto,
-                child: Text(l10n.editChangePhoto),
-              ),
-            ),
-            SizedBox(height: context.heightPct(16)),
-            if (_error != null) ...[
-              Text(
-                _error!,
-                style: AppTextStyles.bodySmall(context)
-                    .copyWith(color: AppColors.error),
-              ),
-              SizedBox(height: context.heightPct(12)),
-            ],
-            TextField(
-              controller: _nameController,
-              decoration: _fieldDecoration(context, l10n.authFullName),
-            ),
-            SizedBox(height: context.heightPct(16)),
-            TextField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              decoration: _fieldDecoration(context, l10n.profileEmail),
-            ),
-            SizedBox(height: context.heightPct(16)),
-            TextField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: _fieldDecoration(context, l10n.profilePhone),
-            ),
-            SizedBox(height: context.heightPct(28)),
-            PressableScale(
-              enabled: !_isSaving,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: AppColors.grey300,
-                  elevation: 0,
-                  padding: EdgeInsets.symmetric(vertical: context.heightPct(16)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(context.widthPct(50)),
-                  ),
-                ),
-                onPressed: _isSaving ? null : _save,
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        l10n.editSaveChanges,
-                        style: AppTextStyles.button(context)
-                            .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-                      ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  InputDecoration _fieldDecoration(BuildContext context, String label) {
-    return InputDecoration(
-      labelText: label,
-      filled: true,
-      fillColor: AppColors.grey50,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(context.widthPct(14)),
-        borderSide: BorderSide.none,
+      body: _EditProfileForm(
+        photoUrl: currentPhoto,
+        isUploadingPhoto: _isUploadingPhoto,
+        onPickPhoto: _pickPhoto,
+        error: _error,
+        nameController: _nameController,
+        emailController: _emailController,
+        phoneController: _phoneController,
+        isSaving: _isSaving,
+        onSave: _save,
       ),
     );
   }
