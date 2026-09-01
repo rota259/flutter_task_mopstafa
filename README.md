@@ -80,11 +80,11 @@ lib/
 
 ## 📱 Screenshots
 
-> _Add screenshots here (e.g. put images under `docs/screenshots/` and reference them)._
-
-| Home | Live Trip | Safety | Wallet |
-|---|---|---|---|
-| _—_ | _—_ | _—_ | _—_ |
+| Login | Home | Live Trip |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/01_login.png" width="230"/> | <img src="docs/screenshots/02_home.png" width="230"/> | <img src="docs/screenshots/03_trip_tracking.png" width="230"/> |
+| **Notifications** | **Safety Center** _(dark)_ | **Ride History** _(dark)_ |
+| <img src="docs/screenshots/04_notifications.png" width="230"/> | <img src="docs/screenshots/05_safety.png" width="230"/> | <img src="docs/screenshots/06_history.png" width="230"/> |
 
 ---
 
