@@ -10,6 +10,9 @@ import 'package:za2zo2a/features/wallet/data/wallet_repo.dart';
 import 'core/network/dio_client.dart';
 import 'core/services/local_cache.dart';
 import 'core/services/session_manager.dart';
+import 'core/services/trip_socket_service.dart';
+import 'features/chat/data/chat_repo.dart';
+import 'features/driver/safety/data/safety_check_repo.dart';
 import 'features/auth/data/repos/auth_repo.dart';
 import 'features/driver/data/driver_repo.dart';
 import 'features/driver/driver_earnings/data/repos/driver_earnings_repo.dart';
@@ -54,6 +57,15 @@ Future<void> init() async {
   );
   sl.registerLazySingleton<TripRepo>(() => TripRepo(sl<DioClient>()));
   sl.registerLazySingleton<DriverRepo>(() => DriverRepo(sl<DioClient>()));
+  // In-trip chat: HTTP repo + the shared /ws real-time client (used by both
+  // rider and driver roles — one app, one socket).
+  sl.registerLazySingleton<ChatRepo>(() => ChatRepo(sl<DioClient>()));
+  sl.registerLazySingleton<SafetyCheckRepo>(
+    () => SafetyCheckRepo(sl<DioClient>()),
+  );
+  sl.registerLazySingleton<TripSocketService>(
+    () => TripSocketService(sl<SessionManager>()),
+  );
   sl.registerLazySingleton<TripsRepo>(() => TripsRepo(sl<DioClient>()));
   sl.registerLazySingleton<DriverEarningsRepo>(
     () => DriverEarningsRepo(sl<DioClient>()),

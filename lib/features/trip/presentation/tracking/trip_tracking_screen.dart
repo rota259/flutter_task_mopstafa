@@ -16,6 +16,7 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/animated_fare_text.dart';
 import '../../../../core/widgets/pressable_scale.dart';
 import '../../../../core/widgets/trip_bottom_sheet.dart';
+import '../../../chat/views/open_chat.dart';
 import '../../data/models/trip_models.dart';
 import 'trip_tracking_cubit.dart';
 import 'trip_tracking_state.dart';
@@ -141,32 +142,35 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       ),
       children: [
         TileLayer(
-          urlTemplate: MapTileConfig.tomTomRasterTileUrl,
+          urlTemplate: MapTileConfig.tileUrlTemplate,
+          subdomains: MapTileConfig.subdomains,
           userAgentPackageName: MapTileConfig.userAgentPackageName,
         ),
         if (line.length >= 2)
           PolylineLayer(
             polylines: [
-              Polyline(points: line, strokeWidth: 4, color: AppColors.primary),
+              Polyline(
+                points: line,
+                strokeWidth: 6,
+                color: AppColors.primary,
+                borderStrokeWidth: 2.5,
+                borderColor: Colors.white.withValues(alpha: 0.95),
+                strokeCap: StrokeCap.round,
+                strokeJoin: StrokeJoin.round,
+              ),
             ],
           ),
         MarkerLayer(
           markers: [
             if (origin != null)
-              _marker(origin, Icons.my_location, AppColors.primary),
+              _dotMarker(origin, AppColors.primary),
             if (dest != null)
-              _marker(dest, Icons.location_on, AppColors.darkRed),
-            if (driverLoc != null)
-              _marker(driverLoc, Icons.local_taxi, AppColors.secondary),
+              _pinMarker(dest, AppColors.darkRed),
+            if (driverLoc != null) _driverMarker(driverLoc),
           ],
         ),
         RichAttributionWidget(
           attributions: [
-            TextSourceAttribution(
-              MapTileConfig.tomTomAttribution,
-              onTap: () =>
-                  launchUrlString(MapTileConfig.tomTomAttributionUrl),
-            ),
             TextSourceAttribution(
               MapTileConfig.osmAttribution,
               onTap: () => launchUrlString(MapTileConfig.osmAttributionUrl),
@@ -177,11 +181,50 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
     );
   }
 
-  Marker _marker(LatLng point, IconData icon, Color color) => Marker(
+  /// Pickup: a filled dot with a white ring, centred on the coordinate.
+  Marker _dotMarker(LatLng point, Color color) => Marker(
         point: point,
-        width: 46,
-        height: 46,
-        child: Icon(icon, color: color, size: 38),
+        width: 26,
+        height: 26,
+        child: Container(
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const [
+              BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+            ],
+          ),
+        ),
+      );
+
+  /// Destination: a teardrop pin whose tip (bottom-centre) sits on the point.
+  Marker _pinMarker(LatLng point, Color color) => Marker(
+        point: point,
+        width: 40,
+        height: 48,
+        alignment: Alignment.bottomCenter,
+        child: Icon(Icons.location_on, color: color, size: 44),
+      );
+
+  /// Driver: a clean vehicle badge with a shadow so it reads as the car,
+  /// distinct from the pickup/destination pins. (Heading-based rotation needs
+  /// a bearing the trip state doesn't yet expose — see report.)
+  Marker _driverMarker(LatLng point) => Marker(
+        point: point,
+        width: 40,
+        height: 40,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.secondary,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 3)),
+            ],
+          ),
+          child: const Icon(Icons.local_taxi_rounded, color: Colors.white, size: 22),
+        ),
       );
 
   // ── Status panel ─────────────────────────────────────────────────────────
@@ -443,6 +486,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
             Expanded(
               child: Text('Driver on the way', style: AppTextStyles.h3(context)),
             ),
+            _chatButton(context, state),
             if (eta != null)
               Container(
                 padding: EdgeInsets.symmetric(
@@ -526,6 +570,21 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
     );
   }
 
+  /// Chat entry point — available once a driver is matched.
+  Widget _chatButton(BuildContext context, TripTrackingState state) {
+    if (state.driver == null) return const SizedBox.shrink();
+    final tripId = context.read<TripTrackingCubit>().tripId;
+    return IconButton(
+      tooltip: 'Chat',
+      icon: Icon(Icons.chat_bubble_outline_rounded, color: AppColors.primary),
+      onPressed: () => openTripChat(
+        context,
+        tripId: tripId,
+        otherName: state.driver?.name ?? 'Driver',
+      ),
+    );
+  }
+
   Widget _inProgressPanel(BuildContext context, TripTrackingState state) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -547,6 +606,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               child: Text('On the way to your destination',
                   style: AppTextStyles.h3(context)),
             ),
+            _chatButton(context, state),
           ],
         ),
         SizedBox(height: context.heightPct(14)),

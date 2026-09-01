@@ -28,7 +28,15 @@ class HomeCubit extends Cubit<HomeState> {
         ),
       );
     } catch (e) {
-      emit(const HomeLoaded(currentLocation: 'Location Error'));
+      // Location unavailable (denied, GPS off, or timed out). Fall back to a
+      // sensible default (Cairo centre) with real coordinates so the map and
+      // trip request still work instead of leaving the app stuck.
+      emit(
+        const HomeLoaded(
+          currentLocation: 'Cairo',
+          currentLocationCoords: LatLng(30.0444, 31.2357),
+        ),
+      );
     }
     // Fire-and-forget: saved Home/Work load independently of GPS so a slow
     // fix doesn't delay showing the saved-address tiles.

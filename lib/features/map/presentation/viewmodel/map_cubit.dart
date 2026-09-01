@@ -132,20 +132,37 @@ class MapCubit extends Cubit<MapState> {
     String query,
   ) async {
     try {
-      final suggestions = await placesRepo.search(
-        query,
-        near: _lastLoadedState?.userLocation,
-      );
+      final userLocation = _lastLoadedState?.userLocation;
+      final suggestions = await placesRepo.search(query, near: userLocation);
 
       _searchResults = suggestions
-          .map(
-            (s) => SearchResultModel(
-              displayName: s.placeName.isNotEmpty ? s.placeName : s.text,
+          .map((s) {
+            // TomTom gives us the POI/business name (`text`) and a combined
+            // "name, address" string (`placeName`). Split them so the list
+            // shows the name as the title and only the address underneath,
+            // instead of repeating the name in both lines.
+            final name = s.text.trim();
+            final combined = s.placeName.trim();
+            String address = combined;
+            if (name.isNotEmpty && combined.startsWith(name)) {
+              address = combined.substring(name.length).replaceFirst(
+                    RegExp(r'^[,\s]+'),
+                    '',
+                  );
+            }
+            final coords = LatLng(s.lat, s.lng);
+            return SearchResultModel(
+              displayName: combined.isNotEmpty ? combined : name,
               lat: s.lat,
               lon: s.lng,
               placeId: '',
-            ),
-          )
+              primaryText: name.isNotEmpty ? name : combined,
+              secondaryText: address.isNotEmpty ? address : null,
+              distanceMeters: userLocation == null
+                  ? null
+                  : _distance.as(LengthUnit.Meter, userLocation, coords),
+            );
+          })
           .toList(growable: false);
 
       _lastLocationFailureType = null;

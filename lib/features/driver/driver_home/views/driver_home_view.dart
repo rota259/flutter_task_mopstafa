@@ -21,6 +21,7 @@ import '../widgets/driver_bonus_card.dart';
 import '../widgets/driver_offline_button.dart';
 import '../widgets/driver_available_trips.dart';
 import '../widgets/driver_bottom_nav.dart';
+import '../../safety/cubit/driver_safety_cubit.dart';
 
 class DriverHomeView extends StatefulWidget {
   const DriverHomeView({super.key});
@@ -59,6 +60,8 @@ class _DriverHomeViewState extends State<DriverHomeView>
       // Loaded early (not just on the Profile tab) so the real photo/rating
       // are available for the top bar and anywhere else that reads them.
       context.read<DriverProfileCubit>().loadProfile();
+      // Begin watching for a chat-safety identity demand (driver context only).
+      context.read<DriverSafetyCubit>().start();
     });
   }
 

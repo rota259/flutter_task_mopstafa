@@ -64,6 +64,8 @@ dependencies:
   flutter_contacts: ^1.1.9+2
   share_plus: ^10.1.4
   record: ^6.0.0
+  audioplayers: ^6.1.0
+  web_socket_channel: ^3.0.1
   path_provider: ^2.1.5
   permission_handler: ^11.3.1
   flutter_localizations:
@@ -86,6 +88,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+
+  # Generates AppLocalizations from lib/l10n/*.arb (config in l10n.yaml).
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

@@ -7,6 +7,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/pressable_scale.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/cubit/auth_state.dart';
 import '../../auth/views/widgets/delete_account_dialog.dart';
@@ -22,6 +23,7 @@ class SettingsView extends StatefulWidget {
 class _SettingsViewState extends State<SettingsView> {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -33,7 +35,7 @@ class _SettingsViewState extends State<SettingsView> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Settings',
+          l10n.settingsTitle,
           style: AppTextStyles.h3(
             context,
           ).copyWith(fontWeight: FontWeight.bold),
@@ -60,7 +62,7 @@ class _SettingsViewState extends State<SettingsView> {
                     ),
                   ),
                   SizedBox(height: context.heightPct(16)),
-                  Text(user?.name ?? 'User',
+                  Text(user?.name ?? l10n.fallbackUserName,
                       style: AppTextStyles.h2(context)
                           .copyWith(fontWeight: FontWeight.bold)),
                   if ((user?.email ?? '').isNotEmpty)
@@ -73,7 +75,7 @@ class _SettingsViewState extends State<SettingsView> {
             SizedBox(height: context.heightPct(30)),
 
             // ── Preferences Section
-            _buildSectionHeader(context, 'PREFERENCES'),
+            _buildSectionHeader(context, l10n.settingsSectionPreferences),
             _SettingsCard(
               children: [
                 BlocBuilder<ThemeCubit, ThemeMode>(
@@ -81,8 +83,10 @@ class _SettingsViewState extends State<SettingsView> {
                     return _SettingsTile(
                       icon: Icons.dark_mode_outlined,
                       iconColor: AppColors.primary,
-                      iconBg: const Color(0xFFFFEBEB),
-                      title: 'Dark Mode',
+                      // Derived from brand crimson rather than a light-only
+                      // pink literal, so the tint follows the active theme.
+                      iconBg: AppColors.primary.withValues(alpha: 0.12),
+                      title: l10n.settingsDarkMode,
                       trailing: Switch.adaptive(
                         value: themeMode == ThemeMode.dark,
                         activeThumbColor: AppColors.primary,
@@ -100,13 +104,15 @@ class _SettingsViewState extends State<SettingsView> {
                     return _SettingsTile(
                       icon: Icons.language_outlined,
                       iconColor: AppColors.primary,
-                      iconBg: const Color(0xFFFFEBEB),
-                      title: 'Language',
+                      iconBg: AppColors.primary.withValues(alpha: 0.12),
+                      title: l10n.settingsLanguage,
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            locale.languageCode == 'ar' ? 'العربية' : 'English',
+                            locale.languageCode == 'ar'
+                                ? l10n.languageArabic
+                                : l10n.languageEnglish,
                             style: AppTextStyles.bodySmall(context)
                                 .copyWith(color: AppColors.textSecondary),
                           ),
@@ -121,15 +127,15 @@ class _SettingsViewState extends State<SettingsView> {
               ],
             ),
             // ── Saved Locations
-            _buildSectionHeader(context, 'SAVED LOCATIONS'),
+            _buildSectionHeader(context, l10n.settingsSectionSavedLocations),
             _SettingsCard(
               children: [
                 _SettingsTile(
                   icon: Icons.place_outlined,
-                  iconColor: Colors.blueGrey,
+                  iconColor: AppColors.textSecondary,
                   iconBg: AppColors.grey100,
-                  title: 'Manage saved places',
-                  subtitle: 'Home, Work and custom places',
+                  title: l10n.settingsManageSavedPlaces,
+                  subtitle: l10n.settingsManageSavedPlacesSubtitle,
                   onTap: () => context.push('/saved-locations'),
                 ),
               ],
@@ -144,7 +150,8 @@ class _SettingsViewState extends State<SettingsView> {
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF3F4F6),
+                      // Was a light-only grey literal — unreadable in dark.
+                      backgroundColor: AppColors.grey100,
                       elevation: 0,
                       padding: EdgeInsets.symmetric(
                         vertical: context.heightPct(15),
@@ -163,7 +170,7 @@ class _SettingsViewState extends State<SettingsView> {
                         Icon(Icons.logout, color: AppColors.primary, size: 20),
                         SizedBox(width: context.widthPct(8)),
                         Text(
-                          'Sign Out',
+                          l10n.settingsSignOut,
                           style: AppTextStyles.bodyLarge(context).copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
@@ -187,13 +194,13 @@ class _SettingsViewState extends State<SettingsView> {
                     foregroundColor: AppColors.darkRed,
                   ),
                   onPressed: () => showDeleteAccountFlow(context),
-                  label: const Text('Delete Account'),
+                  label: Text(l10n.settingsDeleteAccount),
                 ),
               ),
             ),
             SizedBox(height: context.heightPct(24)),
             Text(
-              'ZA2ZO2A VERSION 1.0.0 (BUILD 1)',
+              l10n.settingsVersion('1.0.0', '1'),
               style: AppTextStyles.caption(
                 context,
               ).copyWith(color: AppColors.grey400, letterSpacing: 1.1),
@@ -217,10 +224,12 @@ class _SettingsViewState extends State<SettingsView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(height: context.heightPct(12)),
-            Text('Language',
+            Text(AppLocalizations.of(context).settingsLanguage,
                 style: AppTextStyles.h3(context)
                     .copyWith(fontWeight: FontWeight.bold)),
             SizedBox(height: context.heightPct(8)),
+            // Language names always render in their own script, in both
+            // locales — that's the convention users expect in a picker.
             for (final opt in const [('ar', 'العربية'), ('en', 'English')])
               ListTile(
                 title: Text(opt.$2, style: AppTextStyles.bodyLarge(context)),

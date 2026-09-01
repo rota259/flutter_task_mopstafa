@@ -10,10 +10,12 @@ import '../../../../core/widgets/pressable_scale.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../injection_container.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../data/models/driver_model.dart';
 import '../data/models/verification_model.dart';
 import '../cubit/driver_profile_cubit.dart';
 import '../cubit/driver_profile_state.dart';
+import 'widgets/driver_preferences_card.dart';
 import 'widgets/driver_tier_badge.dart';
 import 'widgets/goal_progress_card.dart';
 import 'widgets/lifetime_highlights.dart';
@@ -51,17 +53,20 @@ class _DriverProfileViewState extends State<DriverProfileView> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Upload failed: $e')),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).driverUploadFailed('$e')),
+        ),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.grey50,
       appBar: AppBar(
-        title: Text('Profile & Account', style: AppTextStyles.h2(context)),
+        title: Text(l10n.driverProfileTitle, style: AppTextStyles.h2(context)),
         backgroundColor: AppColors.background,
         elevation: 0,
         centerTitle: true,
@@ -83,7 +88,7 @@ class _DriverProfileViewState extends State<DriverProfileView> {
                     ElevatedButton(
                       onPressed: () =>
                           context.read<DriverProfileCubit>().loadProfile(),
-                      child: const Text('Retry'),
+                      child: Text(AppLocalizations.of(context).actionRetry),
                     ),
                   ],
                 ),
@@ -134,6 +139,10 @@ class _DriverProfileViewState extends State<DriverProfileView> {
                             onUploadTap: _pickAndUpload,
                           ),
                           SizedBox(height: context.heightPct(24)),
+                          // Driver has no Settings screen — this is the
+                          // driver's dark-mode/language entry point.
+                          const DriverPreferencesCard(),
+                          SizedBox(height: context.heightPct(24)),
                           PressableScale(
                             child: OutlinedButton(
                               style: OutlinedButton.styleFrom(
@@ -147,12 +156,13 @@ class _DriverProfileViewState extends State<DriverProfileView> {
                               onPressed: () => _switchToRider(context),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Icon(Icons.swap_horiz, size: 20),
-                                  SizedBox(width: 8),
+                                children: [
+                                  const Icon(Icons.swap_horiz, size: 20),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    'Switch to Rider',
-                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                    l10n.driverSwitchToRider,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),
@@ -176,12 +186,13 @@ class _DriverProfileViewState extends State<DriverProfileView> {
                               },
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Icon(Icons.logout, size: 20),
-                                  SizedBox(width: 8),
+                                children: [
+                                  const Icon(Icons.logout, size: 20),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    'SIGN OUT',
-                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                    l10n.driverSignOut,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),
@@ -250,7 +261,7 @@ class _VehicleCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'CURRENT VEHICLE',
+                      AppLocalizations.of(context).driverCurrentVehicle,
                       style: TextStyle(
                         fontSize: 10,
                         color: AppColors.textSecondary,
@@ -258,7 +269,7 @@ class _VehicleCard extends StatelessWidget {
                         letterSpacing: 0.5,
                       ),
                     ),
-                    Icon(Icons.edit, color: Colors.grey.shade300, size: 14),
+                    Icon(Icons.edit, color: AppColors.grey400, size: 14),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -267,7 +278,9 @@ class _VehicleCard extends StatelessWidget {
                     profile.licensePlate.isNotEmpty ? profile.licensePlate : '\u2014',
                     style: AppTextStyles.h2(context).copyWith(
                       fontWeight: FontWeight.w900,
-                      color: Colors.blueGrey.shade900,
+                      // Was blueGrey.shade900 \u2014 near-invisible on the dark
+                      // surface; textPrimary flips with the theme.
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   Text(
@@ -278,7 +291,7 @@ class _VehicleCard extends StatelessWidget {
                   ),
                 ] else ...[
                   Text(
-                    'Tap to add vehicle',
+                    AppLocalizations.of(context).driverTapToAddVehicle,
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontStyle: FontStyle.italic,

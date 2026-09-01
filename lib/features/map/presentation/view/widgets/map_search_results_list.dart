@@ -16,12 +16,12 @@ class MapSearchResultsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: AppColors.background,
       elevation: 8,
       borderRadius: BorderRadius.circular(20),
       shadowColor: Colors.black.withValues(alpha: 0.12),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 280),
+        constraints: const BoxConstraints(maxHeight: 320),
         child: ListView.separated(
           shrinkWrap: true,
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -30,6 +30,7 @@ class MapSearchResultsList extends StatelessWidget {
               Divider(height: 1, thickness: 1, color: AppColors.grey200),
           itemBuilder: (context, index) {
             final result = results[index];
+            final distanceLabel = result.distanceLabel;
 
             return ListTile(
               leading: Container(
@@ -51,11 +52,30 @@ class MapSearchResultsList extends StatelessWidget {
                 ),
               ),
               subtitle: Text(
-                result.displayName,
+                result.address,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: AppColors.textSecondary, height: 1.3),
               ),
+              trailing: distanceLabel == null
+                  ? null
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.near_me_outlined,
+                            size: 16, color: AppColors.textSecondary),
+                        const SizedBox(height: 2),
+                        Text(
+                          distanceLabel,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
               onTap: () => onSelected(result),
             );
           },

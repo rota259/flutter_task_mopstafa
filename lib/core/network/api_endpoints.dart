@@ -3,7 +3,7 @@ class ApiEndpoints {
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'http://192.168.1.4:3000',
+    defaultValue: 'http://192.168.1.42:3000',
 
   );
 
@@ -44,6 +44,10 @@ class ApiEndpoints {
   static const String reverseGeocode = '/api/map/reverse-geocode';
   static const String route = '/api/map/route';
   static const String searchPlaces = '/api/map/search-places';
+
+  // ── In-trip chat (rider ↔ driver) ──────────────────────────────────────
+  static String chat(String tripId) => '/api/trips/$tripId/chat';
+  static String chatRead(String tripId) => '/api/trips/$tripId/chat/read';
 
   // ── Trips ───────────────────────────────────────────────────────────────
   static const String trips = '/api/trips';
@@ -96,6 +100,10 @@ class ApiEndpoints {
   static const String driverDocuments = '/api/driver/documents';
   static String driverDocumentUpload(String type) =>
       '/api/driver/documents/$type';
+
+  // Selfie / identity checks (incl. chat-safety escalation)
+  static const String driverSelfieCheck = '/api/driver/selfie-check';
+  static const String driverSelfieStatus = '/api/driver/selfie-check/status';
 
   // ── Safety (rider) ──────────────────────────────────────────────────────
   static const String liveShareStart = '/api/safety/live-share/start';

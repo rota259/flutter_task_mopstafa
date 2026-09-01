@@ -15,6 +15,7 @@ import '../../../core/services/location_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/animated_fare_text.dart';
 import '../../../core/widgets/pressable_scale.dart';
+import '../../chat/views/open_chat.dart';
 import '../../../core/widgets/trip_bottom_sheet.dart';
 import '../../trip/data/models/trip_models.dart';
 import 'driver_cancel_reason_view.dart';
@@ -245,6 +246,23 @@ class _DriverTripScreenState extends State<DriverTripScreen>
               style: AppTextStyles.bodyLarge(context).copyWith(fontWeight: FontWeight.bold),
             ),
           ),
+          PressableScale(
+            onTap: () => openTripChat(
+              context,
+              tripId: context.read<DriverTripCubit>().tripId,
+              otherName: state.trip?.riderName ?? 'Rider',
+            ),
+            child: Container(
+              padding: EdgeInsets.all(context.widthPct(10)),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.chat_bubble_outline_rounded,
+                  color: AppColors.primary, size: context.widthPct(20)),
+            ),
+          ),
+          SizedBox(width: context.widthPct(8)),
           if (state.trip?.riderPhone != null &&
               state.trip!.riderPhone!.isNotEmpty)
             PressableScale(

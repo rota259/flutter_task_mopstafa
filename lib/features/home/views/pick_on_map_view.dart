@@ -63,7 +63,8 @@ class _PickOnMapViewState extends State<PickOnMapView> {
             ),
             children: [
               TileLayer(
-                urlTemplate: MapTileConfig.tomTomRasterTileUrl,
+                urlTemplate: MapTileConfig.tileUrlTemplate,
+                subdomains: MapTileConfig.subdomains,
                 userAgentPackageName: MapTileConfig.userAgentPackageName,
               ),
               if (_picked != null)
@@ -72,19 +73,15 @@ class _PickOnMapViewState extends State<PickOnMapView> {
                     Marker(
                       point: _picked!,
                       width: 44,
-                      height: 44,
+                      height: 48,
+                      alignment: Alignment.bottomCenter,
                       child: Icon(Icons.location_on,
-                          color: AppColors.primary, size: 40),
+                          color: AppColors.primary, size: 44),
                     ),
                   ],
                 ),
               RichAttributionWidget(
                 attributions: [
-                  TextSourceAttribution(
-                    MapTileConfig.tomTomAttribution,
-                    onTap: () =>
-                        launchUrlString(MapTileConfig.tomTomAttributionUrl),
-                  ),
                   TextSourceAttribution(
                     MapTileConfig.osmAttribution,
                     onTap: () =>

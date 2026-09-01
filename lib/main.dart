@@ -11,6 +11,7 @@ import 'core/network/dio_client.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/theme/locale_cubit.dart';
+import 'l10n/app_localizations.dart';
 import 'injection_container.dart' as di;
 import 'injection_container.dart';
 import 'features/auth/cubit/auth_cubit.dart';
@@ -26,6 +27,9 @@ import 'features/driver/driver_earnings/data/repos/driver_earnings_repo.dart';
 import 'features/driver/driver_earnings/cubit/driver_earnings_cubit.dart';
 import 'features/driver/driver_profile/data/repos/profile_repository.dart';
 import 'features/driver/driver_profile/cubit/driver_profile_cubit.dart';
+import 'features/driver/safety/cubit/driver_safety_cubit.dart';
+import 'features/driver/safety/data/safety_check_repo.dart';
+import 'features/driver/safety/views/driver_safety_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +54,7 @@ void main() async {
   // Startup connectivity check against GET /health (best-effort, non-blocking).
   unawaited(_healthCheck());
 
-  // On any 401, the interceptor already cleared the session; bounce to login.
+  // On any 401, th e interceptor already cleared the session; bounce to login.
   DioClient.onUnauthorized = () {
     AppRouter.router.go('/login');
   };
@@ -102,6 +106,11 @@ class MyApp extends StatelessWidget {
         BlocProvider<DriverProfileCubit>(
           create: (_) => DriverProfileCubit(sl<ProfileRepository>()),
         ),
+        // Global so the mandatory chat-safety selfie gate can overlay ANY
+        // screen. Idle until a driver screen calls start().
+        BlocProvider<DriverSafetyCubit>(
+          create: (_) => DriverSafetyCubit(sl<SafetyCheckRepo>()),
+        ),
       ],
       child: BlocBuilder<ThemeCubit, ThemeMode>(
         builder: (context, themeMode) {
@@ -113,8 +122,9 @@ class MyApp extends StatelessWidget {
             // Arabic-first market (Egypt) with English fallback; RTL is handled
             // automatically by MaterialApp based on the active locale.
             locale: locale,
-            supportedLocales: const [Locale('ar'), Locale('en')],
+            supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [
+              AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
@@ -138,6 +148,10 @@ class MyApp extends StatelessWidget {
               ),
             ),
             routerConfig: AppRouter.router,
+            // Overlays the mandatory driver safety-check gate above every
+            // route. Transparent unless a chat-safety selfie is being demanded.
+            builder: (context, child) =>
+                DriverSafetyGate(child: child ?? const SizedBox.shrink()),
           );
         },
       ),

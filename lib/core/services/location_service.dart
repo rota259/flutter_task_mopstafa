@@ -26,8 +26,12 @@ class LocationService {
       );
     }
 
+    // A hard time limit so a device that never produces a fix (GPS off,
+    // indoors, emulator without a location fix) fails fast instead of hanging
+    // the caller forever.
     return await Geolocator.getCurrentPosition(
       desiredAccuracy: LocationAccuracy.high,
+      timeLimit: const Duration(seconds: 8),
     );
   }
 

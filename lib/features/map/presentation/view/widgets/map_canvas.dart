@@ -49,15 +49,21 @@ class _MapCanvasState extends State<MapCanvas> {
       return _cachedPolylineLayer!;
     }
     _cachedRoutePoints = routePoints;
+    // Brand-crimson route with a white casing underneath and rounded caps/
+    // joins — reads as a deliberate "route ribbon" rather than the thin
+    // default line. The casing (borderColor) keeps it legible over both the
+    // light and night tile styles.
     return _cachedPolylineLayer = RepaintBoundary(
       child: PolylineLayer(
         polylines: [
           Polyline(
             points: routePoints,
-            strokeWidth: 5,
-            color: AppColors.info,
-            borderStrokeWidth: 3,
-            borderColor: Colors.white.withValues(alpha: 0.9),
+            strokeWidth: 6,
+            color: AppColors.primary,
+            borderStrokeWidth: 2.5,
+            borderColor: Colors.white.withValues(alpha: 0.95),
+            strokeCap: StrokeCap.round,
+            strokeJoin: StrokeJoin.round,
           ),
         ],
       ),
@@ -75,8 +81,12 @@ class _MapCanvasState extends State<MapCanvas> {
         Marker(
           key: const ValueKey('destination-marker'),
           point: destination,
-          width: 56,
-          height: 72,
+          width: 48,
+          height: 60,
+          // Anchor the pin's tip (bottom-centre) exactly on the coordinate
+          // instead of floating it centred — otherwise the visible tip sits
+          // ~half the marker height below the real destination.
+          alignment: Alignment.bottomCenter,
           child: const IgnorePointer(child: MapDestinationMarker()),
         ),
       ],
@@ -98,7 +108,8 @@ class _MapCanvasState extends State<MapCanvas> {
       ),
       children: [
         TileLayer(
-          urlTemplate: MapTileConfig.tomTomRasterTileUrl,
+          urlTemplate: MapTileConfig.tileUrlTemplate,
+          subdomains: MapTileConfig.subdomains,
           userAgentPackageName: MapTileConfig.userAgentPackageName,
         ),
         if (state.routePoints.isNotEmpty)
@@ -120,11 +131,6 @@ class _MapCanvasState extends State<MapCanvas> {
           _buildDestinationMarker(state.destination!),
         RichAttributionWidget(
           attributions: [
-            TextSourceAttribution(
-              MapTileConfig.tomTomAttribution,
-              onTap: () =>
-                  launchUrlString(MapTileConfig.tomTomAttributionUrl),
-            ),
             TextSourceAttribution(
               MapTileConfig.osmAttribution,
               onTap: () => launchUrlString(MapTileConfig.osmAttributionUrl),

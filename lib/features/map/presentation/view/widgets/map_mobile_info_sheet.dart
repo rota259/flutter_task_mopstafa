@@ -25,7 +25,7 @@ class MapMobileInfoSheet extends StatelessWidget {
     return Container(
       height: MapConstants.mobileSheetHeight,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.background,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: const [
           BoxShadow(

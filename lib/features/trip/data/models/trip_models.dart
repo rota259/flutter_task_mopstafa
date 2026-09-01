@@ -186,7 +186,19 @@ class RouteEstimate {
         'eta',
         'routes.0.duration',
       ]),
-      fare: root.dbl(['fare', 'fareEstimate', 'estimatedFare', 'price', 'cost']),
+      // `/api/map/route` returns `fare` as a full breakdown OBJECT
+      // ({ total, baseFare, ... }); older/other shapes send a plain number.
+      // Read the nested total FIRST so the estimate isn't null (which would
+      // leave the "Confirm & Request Ride" button permanently disabled).
+      fare: root.dbl([
+        'fare.total',
+        'fare.amount',
+        'fare',
+        'fareEstimate',
+        'estimatedFare',
+        'price',
+        'cost',
+      ]),
     );
   }
 }
