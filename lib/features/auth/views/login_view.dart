@@ -7,11 +7,14 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/custom_text_field.dart';
-import '../../../core/widgets/pressable_scale.dart';
 import '../../../l10n/app_localizations.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
+import 'widgets/auth_bottom_prompt.dart';
 import 'widgets/auth_nav.dart';
+import 'widgets/auth_primary_button.dart';
+
+part 'widgets/login_parts.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -82,148 +85,23 @@ class _LoginViewState extends State<LoginView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(height: context.heightPct(24)),
-                    Center(
-                      child: Container(
-                        width: context.widthPct(60),
-                        height: context.widthPct(60),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFEBEB),
-                          borderRadius:
-                              BorderRadius.circular(context.widthPct(18)),
-                        ),
-                        child: Icon(
-                          Icons.local_taxi_rounded,
-                          color: AppColors.primary,
-                          size: context.widthPct(30),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: context.heightPct(24)),
-                    Text(
-                      l10n.authWelcomeBack,
-                      style: AppTextStyles.h1(context).copyWith(
-                        fontSize: context.fontPct(28),
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    SizedBox(height: context.heightPct(8)),
-                    Text(
-                      l10n.authLoginSubtitle,
-                      style: AppTextStyles.bodyMedium(context)
-                          .copyWith(color: AppColors.textSecondary),
+                    const _LoginHeader(),
+                    SizedBox(height: context.heightPct(32)),
+                    _LoginFields(
+                      emailController: _emailController,
+                      passwordController: _passwordController,
+                      obscure: _obscure,
+                      onToggleObscure: () =>
+                          setState(() => _obscure = !_obscure),
                     ),
                     SizedBox(height: context.heightPct(32)),
-
-                    _label(context, l10n.authEmail),
-                    SizedBox(height: context.heightPct(8)),
-                    CustomTextField(
-                      controller: _emailController,
-                      hintText: l10n.authEmailHint,
-                      prefixIcon: Icon(Icons.email_outlined,
-                          color: AppColors.grey400),
-                      keyboardType: TextInputType.emailAddress,
-                      validator: Validators.email,
-                    ),
-                    SizedBox(height: context.heightPct(20)),
-
-                    _label(context, l10n.authPassword),
-                    SizedBox(height: context.heightPct(8)),
-                    CustomTextField(
-                      controller: _passwordController,
-                      hintText: l10n.authPasswordHint,
-                      prefixIcon: Icon(Icons.lock_outline_rounded,
-                          color: AppColors.grey400),
-                      obscureText: _obscure,
-                      validator: Validators.password,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscure
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          color: AppColors.grey400,
-                        ),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                    SizedBox(height: context.heightPct(32)),
-
-                    PressableScale(
-                      enabled: !isLoading,
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: context.heightPct(56),
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            disabledBackgroundColor: AppColors.grey300,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(context.widthPct(50)),
-                            ),
-                          ),
-                          // Disabled while a request is in flight (no double-submit).
-                          onPressed: isLoading ? null : () => _submit(context),
-                          child: isLoading
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.4,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(
-                                  l10n.authLogin,
-                                  style: AppTextStyles.button(context).copyWith(
-                                    fontSize: context.fontPct(18),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                        ),
-                      ),
+                    AuthPrimaryButton(
+                      label: l10n.authLogin,
+                      isLoading: isLoading,
+                      onPressed: () => _submit(context),
                     ),
                     SizedBox(height: context.heightPct(24)),
-
-                    Center(
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        children: [
-                          Text(
-                            l10n.authNoAccountPrompt,
-                            style: AppTextStyles.bodyMedium(context)
-                                .copyWith(color: AppColors.textSecondary),
-                          ),
-                          GestureDetector(
-                            onTap: isLoading
-                                ? null
-                                : () => context.push('/signup'),
-                            child: Text(
-                              l10n.authSignUp,
-                              style: AppTextStyles.bodyMedium(context).copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: context.heightPct(8)),
-                    Center(
-                      child: GestureDetector(
-                        onTap: isLoading
-                            ? null
-                            : () => context.push('/signup/driver'),
-                        child: Text(
-                          l10n.authBecomeDriver,
-                          style: AppTextStyles.bodyMedium(context).copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
+                    _LoginFooter(isLoading: isLoading),
                     SizedBox(height: context.heightPct(24)),
                   ],
                 ),
@@ -234,12 +112,4 @@ class _LoginViewState extends State<LoginView> {
       },
     );
   }
-
-  Widget _label(BuildContext context, String text) => Text(
-        text,
-        style: AppTextStyles.bodyMedium(context).copyWith(
-          fontWeight: FontWeight.bold,
-          color: AppColors.textPrimary.withValues(alpha: 0.8),
-        ),
-      );
 }
