@@ -13,6 +13,9 @@ import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import 'widgets/auth_nav.dart';
 
+part 'widgets/otp_widgets.dart';
+part 'widgets/otp_action_widgets.dart';
+
 /// Arguments handed to [VerifyOtpView] via the router's `extra`.
 class OtpArgs {
   final String userId;
@@ -88,10 +91,7 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
   void _submit() {
     if (_code.length != _otpLength) return;
     FocusScope.of(context).unfocus();
-    context.read<AuthCubit>().verifyOtp(
-          userId: widget.args.userId,
-          otp: _code,
-        );
+    context.read<AuthCubit>().verifyOtp(userId: widget.args.userId, otp: _code);
   }
 
   Future<void> _resend() async {
@@ -133,7 +133,6 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
       },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
-        final l10n = AppLocalizations.of(context);
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
@@ -150,27 +149,8 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l10n.otpVerifyTitle, style: AppTextStyles.h1(context)),
-                  SizedBox(height: context.heightPct(8)),
-                  Text.rich(
-                    TextSpan(
-                      style: AppTextStyles.bodyMedium(context)
-                          .copyWith(color: AppColors.textSecondary),
-                      children: [
-                        TextSpan(text: '${l10n.otpSentTo}\n'),
-                        TextSpan(
-                          text: widget.args.email,
-                          style: AppTextStyles.bodyMedium(context).copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _OtpHeader(email: widget.args.email),
                   SizedBox(height: context.heightPct(32)),
-
-                  // Tapping the boxes focuses the hidden input.
                   GestureDetector(
                     onTap: () => _focus.requestFocus(),
                     child: _OtpBoxes(
@@ -179,97 +159,24 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
                       hasError: _error != null,
                     ),
                   ),
-
-                  // Hidden field that actually captures the digits (handles
-                  // paste + backspace natively).
-                  SizedBox(
-                    height: 0,
-                    width: 0,
-                    child: Opacity(
-                      opacity: 0,
-                      child: TextField(
-                        controller: _controller,
-                        focusNode: _focus,
-                        autofocus: true,
-                        keyboardType: TextInputType.number,
-                        maxLength: _otpLength,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(_otpLength),
-                        ],
-                        onChanged: _onChanged,
-                      ),
-                    ),
+                  _HiddenOtpField(
+                    controller: _controller,
+                    focus: _focus,
+                    length: _otpLength,
+                    onChanged: _onChanged,
                   ),
-
-                  if (_error != null) ...[
-                    SizedBox(height: context.heightPct(16)),
-                    Row(
-                      children: [
-                        Icon(Icons.error_outline,
-                            color: AppColors.error, size: context.fontPct(18)),
-                        SizedBox(width: context.widthPct(6)),
-                        Expanded(
-                          child: Text(
-                            _error!,
-                            style: AppTextStyles.bodyMedium(context)
-                                .copyWith(color: AppColors.error),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-
+                  if (_error != null) _OtpError(message: _error!),
                   SizedBox(height: context.heightPct(28)),
-                  PressableScale(
+                  _OtpButton(
+                    isLoading: isLoading,
                     enabled: !isLoading && _code.length == _otpLength,
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: context.heightPct(54),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          disabledBackgroundColor: AppColors.grey300,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(context.widthPct(50)),
-                          ),
-                        ),
-                        onPressed: (isLoading || _code.length != _otpLength)
-                            ? null
-                            : _submit,
-                        child: isLoading
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2.4, color: Colors.white),
-                              )
-                            : Text(l10n.otpVerify,
-                                style: AppTextStyles.button(context)),
-                      ),
-                    ),
+                    onPressed: _submit,
                   ),
                   SizedBox(height: context.heightPct(20)),
-                  Center(
-                    child: _secondsLeft > 0
-                        ? Text(
-                            l10n.otpResendIn(
-                                '0:${_secondsLeft.toString().padLeft(2, '0')}'),
-                            style: AppTextStyles.bodyMedium(context)
-                                .copyWith(color: AppColors.textSecondary),
-                          )
-                        : GestureDetector(
-                            onTap: _resending ? null : _resend,
-                            child: Text(
-                              _resending ? l10n.otpSending : l10n.otpResendCode,
-                              style: AppTextStyles.bodyMedium(context).copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
+                  _ResendRow(
+                    secondsLeft: _secondsLeft,
+                    resending: _resending,
+                    onResend: _resend,
                   ),
                 ],
               ),
@@ -277,55 +184,6 @@ class _VerifyOtpViewState extends State<VerifyOtpView> {
           ),
         );
       },
-    );
-  }
-}
-
-/// The visual 6-box row driven by the current [code] string.
-class _OtpBoxes extends StatelessWidget {
-  final String code;
-  final int length;
-  final bool hasError;
-  const _OtpBoxes({
-    required this.code,
-    required this.length,
-    required this.hasError,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final boxSize = context.widthPct(46);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(length, (i) {
-        final filled = i < code.length;
-        final isActive = i == code.length;
-        final borderColor = hasError
-            ? AppColors.error
-            : (filled || isActive)
-                ? AppColors.primary
-                : AppColors.grey300;
-        return Container(
-          width: boxSize,
-          height: boxSize * 1.15,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.grey50,
-            borderRadius: BorderRadius.circular(context.widthPct(12)),
-            border: Border.all(
-              color: borderColor,
-              width: isActive || hasError ? 2 : 1,
-            ),
-          ),
-          child: Text(
-            filled ? code[i] : '',
-            style: AppTextStyles.h2(context).copyWith(
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        );
-      }),
     );
   }
 }
