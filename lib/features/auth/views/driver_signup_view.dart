@@ -8,12 +8,14 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/custom_text_field.dart';
-import '../../../core/widgets/pressable_scale.dart';
+import 'widgets/auth_primary_button.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../data/models/auth_model.dart';
 import 'verify_otp_view.dart';
 import 'widgets/auth_nav.dart';
+
+part 'widgets/driver_signup_fields.dart';
 
 /// Driver sign-up: rider fields + licenseNumber + vehicleInfo
 /// → POST /register (role=driver).
@@ -40,18 +42,8 @@ class _DriverSignupViewState extends State<DriverSignupView> {
 
   @override
   void dispose() {
-    for (final c in [
-      _name,
-      _phone,
-      _email,
-      _password,
-      _license,
-      _make,
-      _model,
-      _plate,
-      _color,
-      _year,
-    ]) {
+    for (final c in [_name, _phone, _email, _password, _license, _make,
+        _model, _plate, _color, _year]) {
       c.dispose();
     }
     super.dispose();
@@ -116,132 +108,26 @@ class _DriverSignupViewState extends State<DriverSignupView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _section(context, AppLocalizations.of(context).dsuYourDetails),
-                    CustomTextField(
-                      controller: _name,
-                      hintText: AppLocalizations.of(context).authFullName,
-                      prefixIcon: const Icon(Icons.person_outline),
-                      validator: Validators.name,
-                    ),
-                    _gap(context),
-                    CustomTextField(
-                      controller: _phone,
-                      hintText: AppLocalizations.of(context).dsuPhoneHint,
-                      prefixIcon: const Icon(Icons.phone_outlined),
-                      keyboardType: TextInputType.phone,
-                      validator: Validators.phone,
-                    ),
-                    _gap(context),
-                    CustomTextField(
-                      controller: _email,
-                      hintText: AppLocalizations.of(context).dsuEmailHint,
-                      prefixIcon: const Icon(Icons.email_outlined),
-                      keyboardType: TextInputType.emailAddress,
-                      validator: Validators.email,
-                    ),
-                    _gap(context),
-                    CustomTextField(
-                      controller: _password,
-                      hintText: AppLocalizations.of(context).authPassword,
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      obscureText: _obscure,
-                      validator: Validators.password,
-                      suffixIcon: IconButton(
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                    SizedBox(height: context.heightPct(20)),
-                    _section(context, AppLocalizations.of(context).dsuLicenseVehicle),
-                    CustomTextField(
-                      controller: _license,
-                      hintText: AppLocalizations.of(context).dsuLicenseNumber,
-                      prefixIcon: const Icon(Icons.badge_outlined),
-                      validator: (v) =>
-                          Validators.required(v, field: 'License number'),
-                    ),
-                    _gap(context),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomTextField(
-                            controller: _make,
-                            hintText: AppLocalizations.of(context).dsuMake,
-                            validator: (v) =>
-                                Validators.required(v, field: 'Make'),
-                          ),
-                        ),
-                        SizedBox(width: context.widthPct(12)),
-                        Expanded(
-                          child: CustomTextField(
-                            controller: _model,
-                            hintText: AppLocalizations.of(context).dsuModel,
-                            validator: (v) =>
-                                Validators.required(v, field: 'Model'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    _gap(context),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomTextField(
-                            controller: _color,
-                            hintText: AppLocalizations.of(context).dsuColor,
-                            validator: (v) =>
-                                Validators.required(v, field: 'Color'),
-                          ),
-                        ),
-                        SizedBox(width: context.widthPct(12)),
-                        Expanded(
-                          child: CustomTextField(
-                            controller: _year,
-                            hintText: AppLocalizations.of(context).dsuYear,
-                            keyboardType: TextInputType.number,
-                            validator: Validators.year,
-                          ),
-                        ),
-                      ],
-                    ),
-                    _gap(context),
-                    CustomTextField(
-                      controller: _plate,
-                      hintText: AppLocalizations.of(context).dsuPlate,
-                      prefixIcon: const Icon(Icons.confirmation_number_outlined),
-                      validator: (v) =>
-                          Validators.required(v, field: 'Plate'),
+                    _DriverSignupFields(
+                      name: _name,
+                      phone: _phone,
+                      email: _email,
+                      password: _password,
+                      license: _license,
+                      make: _make,
+                      model: _model,
+                      color: _color,
+                      year: _year,
+                      plate: _plate,
+                      obscure: _obscure,
+                      onToggleObscure: () =>
+                          setState(() => _obscure = !_obscure),
                     ),
                     SizedBox(height: context.heightPct(28)),
-                    PressableScale(
-                      enabled: !isLoading,
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: context.heightPct(54),
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            disabledBackgroundColor: AppColors.grey300,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(context.widthPct(50)),
-                            ),
-                          ),
-                          onPressed: isLoading ? null : () => _submit(context),
-                          child: isLoading
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2.4, color: Colors.white),
-                                )
-                              : Text(AppLocalizations.of(context).dsuCreateAccount,
-                                  style: AppTextStyles.button(context)),
-                        ),
-                      ),
+                    AuthPrimaryButton(
+                      label: AppLocalizations.of(context).dsuCreateAccount,
+                      isLoading: isLoading,
+                      onPressed: () => _submit(context),
                     ),
                     SizedBox(height: context.heightPct(24)),
                   ],
@@ -253,14 +139,4 @@ class _DriverSignupViewState extends State<DriverSignupView> {
       },
     );
   }
-
-  Widget _section(BuildContext context, String title) => Padding(
-        padding: EdgeInsets.only(bottom: context.heightPct(12)),
-        child: Text(
-          title,
-          style: AppTextStyles.h3(context).copyWith(fontWeight: FontWeight.w800),
-        ),
-      );
-
-  Widget _gap(BuildContext context) => SizedBox(height: context.heightPct(14));
 }
