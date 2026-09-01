@@ -9,12 +9,15 @@ import '../../../core/network/api_error.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../l10n/app_localizations.dart';
+
 import '../../../core/widgets/shimmer_skeleton.dart';
 import '../../../injection_container.dart';
 import '../../trip/data/repos/maps_repo.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import 'widgets/save_location_sheet.dart';
+
+part 'widgets/manage_saved_parts.dart';
 
 /// Manage saved locations: view, add, re-pick coordinates, rename and delete.
 /// Reuses the app-wide [HomeCubit] so changes reflect on the Where-To sheet
@@ -126,7 +129,7 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(AppLocalizations.of(context).savedDeleteTitle),
-        content: Text(AppLocalizations.of(context).savedDeleteBody(_title(loc.label))),
+        content: Text(AppLocalizations.of(context).savedDeleteBody(_savedTitle(loc.label))),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -140,30 +143,6 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
     );
     if (confirm != true || !mounted) return;
     await _run(() => context.read<HomeCubit>().deleteLocation(loc.label));
-  }
-
-  String _title(String label) {
-    switch (label.toLowerCase()) {
-      case 'home':
-        return 'Home';
-      case 'work':
-        return 'Work';
-      default:
-        return label.isEmpty
-            ? label
-            : label[0].toUpperCase() + label.substring(1);
-    }
-  }
-
-  IconData _icon(String label) {
-    switch (label.toLowerCase()) {
-      case 'home':
-        return Icons.home_outlined;
-      case 'work':
-        return Icons.work_outline;
-      default:
-        return Icons.push_pin_outlined;
-    }
   }
 
   @override
@@ -184,69 +163,12 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
         icon: const Icon(Icons.add, color: Colors.white),
         label: Text(l10n.savedAdd, style: AppTextStyles.button(context)),
       ),
-      body: Stack(
-        children: [
-          BlocBuilder<HomeCubit, HomeState>(
-            builder: (context, state) {
-              final saved = state is HomeLoaded
-                  ? state.savedLocations
-                  : const <SavedLocation>[];
-              if (saved.isEmpty && _initialLoading) {
-                return const SkeletonList(itemCount: 4);
-              }
-              if (saved.isEmpty) {
-                return EmptyState(
-                  icon: Icons.location_off_outlined,
-                  title: l10n.savedEmptyTitle,
-                  message: l10n.savedEmptyMessage,
-                );
-              }
-              return ListView.separated(
-                padding: EdgeInsets.symmetric(
-                  vertical: context.heightPct(8),
-                  horizontal: context.widthPct(8),
-                ),
-                itemCount: saved.length,
-                separatorBuilder: (context, index) =>
-                    Divider(color: AppColors.grey200, height: 1),
-                itemBuilder: (context, i) {
-                  final loc = saved[i];
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                      child: Icon(_icon(loc.label), color: AppColors.primary),
-                    ),
-                    title: Text(_title(loc.label),
-                        style: AppTextStyles.bodyLarge(context)
-                            .copyWith(fontWeight: FontWeight.bold)),
-                    subtitle: Text(loc.address,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySmall(context)),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (v) {
-                        if (v == 'repick') _addOrRepick(existing: loc);
-                        if (v == 'rename') _rename(loc);
-                        if (v == 'delete') _delete(loc);
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                            value: 'repick', child: Text(l10n.savedChangeLocation)),
-                        PopupMenuItem(value: 'rename', child: Text(l10n.savedRename)),
-                        PopupMenuItem(value: 'delete', child: Text(l10n.savedDelete)),
-                      ],
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-          if (_busy)
-            Container(
-              color: Colors.black26,
-              child: const Center(child: CircularProgressIndicator()),
-            ),
-        ],
+      body: _SavedLocationsBody(
+        initialLoading: _initialLoading,
+        busy: _busy,
+        onRepick: (loc) => _addOrRepick(existing: loc),
+        onRename: _rename,
+        onDelete: _delete,
       ),
     );
   }
