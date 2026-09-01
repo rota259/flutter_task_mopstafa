@@ -6,16 +6,14 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/responsive.dart';
-import '../../../../core/widgets/pressable_scale.dart';
 import '../../../../injection_container.dart';
 import '../../driver/driver_payment/views/paymob_webview_screen.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../../wallet/data/wallet_repo.dart';
+import 'widgets/wallet_balance_card.dart';
+import 'widgets/wallet_recharge_section.dart';
+import 'widgets/wallet_transaction_card.dart';
 
-/// Rider wallet: real balance (can go negative from cancellation fees),
-/// recharge through the shared Paymob/mock gateway, and transaction history.
-/// Reuses the driver recharge screen's pattern (quick-amount chips, webview +
-/// poll) — see driver_payment_view.dart.
 class PaymentView extends StatefulWidget {
   const PaymentView({super.key});
 
@@ -84,8 +82,7 @@ class _PaymentViewState extends State<PaymentView> {
         setState(() => _balance = result.balance ?? _balance);
         _rechargeAmountCtrl.clear();
         _snack(
-          AppLocalizations.of(context).walletRechargedMsg(_currency, amount.toStringAsFixed(0)) +
-          '$_currency ${_balance.toStringAsFixed(2)}',
+          '${AppLocalizations.of(context).walletRechargedMsg(_currency, amount.toStringAsFixed(0))}$_currency ${_balance.toStringAsFixed(2)}',
           success: true,
         );
         unawaited(_loadData());
@@ -129,17 +126,14 @@ class _PaymentViewState extends State<PaymentView> {
       if (last.isCompleted) {
         _rechargeAmountCtrl.clear();
         _snack(
-          AppLocalizations.of(context).walletRechargedMsg(_currency, amount.toStringAsFixed(0)) +
-          '$_currency ${last.balance.toStringAsFixed(2)}',
+          '${AppLocalizations.of(context).walletRechargedMsg(_currency, amount.toStringAsFixed(0))}$_currency ${last.balance.toStringAsFixed(2)}',
           success: true,
         );
         unawaited(_loadData());
       } else if (last.isFailed) {
         _snack(AppLocalizations.of(context).walletPaymentNotCompleted);
       } else {
-        _snack(
-          AppLocalizations.of(context).walletStillConfirming,
-        );
+        _snack(AppLocalizations.of(context).walletStillConfirming);
       }
     } on ApiError catch (e) {
       _snack(e.message);
@@ -155,10 +149,18 @@ class _PaymentViewState extends State<PaymentView> {
     );
   }
 
+  void _onSubmitRecharge() {
+    final amount = double.tryParse(_rechargeAmountCtrl.text.trim());
+    if (amount == null || amount <= 0) {
+      _snack(AppLocalizations.of(context).walletInvalidAmount);
+      return;
+    }
+    _recharge(amount);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isNegative = _balance < 0;
     return Scaffold(
       backgroundColor: AppColors.grey50,
       body: SafeArea(
@@ -186,67 +188,24 @@ class _PaymentViewState extends State<PaymentView> {
                         ],
                       ),
                       SizedBox(height: context.heightPct(16)),
-
-                      // ── Balance card ──
-                      Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.all(context.widthPct(24)),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: isNegative
-                                ? [const Color(0xFFB71C1C), const Color(0xFFE23030)]
-                                : [const Color(0xFFE23030), const Color(0xFFFF6B6B)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(context.widthPct(20)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.25),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(l10n.walletBalanceLabel,
-                                style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.8),
-                                    fontSize: context.fontPct(11),
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1.2)),
-                            SizedBox(height: context.heightPct(8)),
-                            Text(
-                              '$_currency ${_balance.toStringAsFixed(2)}',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: context.fontPct(36),
-                                  fontWeight: FontWeight.bold),
-                            ),
-                            if (isNegative) ...[
-                              SizedBox(height: context.heightPct(8)),
-                              Text(
-                                AppLocalizations.of(context).walletNegativeBalance,
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: context.fontPct(12)),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                      WalletBalanceCard(balance: _balance, currency: _currency),
                       SizedBox(height: context.heightPct(16)),
-
-                      _rechargeSection(context),
+                      WalletRechargeSection(
+                        amountController: _rechargeAmountCtrl,
+                        currency: _currency,
+                        quickAmounts: _quickAmounts,
+                        method: _rechargeMethod,
+                        busy: _recharging || _confirmingPayment,
+                        onChanged: () => setState(() {}),
+                        onMethodChanged: (m) =>
+                            setState(() => _rechargeMethod = m),
+                        onSubmit: _onSubmitRecharge,
+                      ),
                       SizedBox(height: context.heightPct(28)),
-
                       Text(l10n.walletRecentTransactions,
                           style: AppTextStyles.h3(context)
                               .copyWith(fontWeight: FontWeight.bold)),
                       SizedBox(height: context.heightPct(12)),
-
                       if (_transactions.isEmpty)
                         Center(
                           child: Padding(
@@ -259,7 +218,7 @@ class _PaymentViewState extends State<PaymentView> {
                       else
                         Column(
                           children: _transactions
-                              .map((t) => _TransactionCard(
+                              .map((t) => WalletTransactionCard(
                                     transaction: t,
                                     currency: _currency,
                                   ))
@@ -269,257 +228,6 @@ class _PaymentViewState extends State<PaymentView> {
                     ],
                   ),
                 ),
-        ),
-      ),
-    );
-  }
-
-  Widget _rechargeSection(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(context.widthPct(20)),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(context.widthPct(20)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.walletRechargeBalance,
-              style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.0)),
-          SizedBox(height: context.heightPct(12)),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final amount in _quickAmounts)
-                _AmountChip(
-                  label: '${amount.toStringAsFixed(0)} $_currency',
-                  selected: _rechargeAmountCtrl.text == amount.toStringAsFixed(0),
-                  onTap: () => setState(
-                    () => _rechargeAmountCtrl.text = amount.toStringAsFixed(0),
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(height: context.heightPct(12)),
-          TextField(
-            controller: _rechargeAmountCtrl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: l10n.walletCustomAmount(_currency),
-              filled: true,
-              fillColor: AppColors.grey50,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          SizedBox(height: context.heightPct(12)),
-          Row(
-            children: [
-              Expanded(
-                child: _MethodOption(
-                  label: l10n.walletMobileWallet,
-                  selected: _rechargeMethod == 'wallet',
-                  onTap: () => setState(() => _rechargeMethod = 'wallet'),
-                ),
-              ),
-              SizedBox(width: context.widthPct(8)),
-              Expanded(
-                child: _MethodOption(
-                  label: l10n.walletCardMethod,
-                  selected: _rechargeMethod == 'card',
-                  onTap: () => setState(() => _rechargeMethod = 'card'),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: context.heightPct(16)),
-          PressableScale(
-            enabled: !(_recharging || _confirmingPayment),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: AppColors.grey300,
-                  elevation: 0,
-                  padding: EdgeInsets.symmetric(vertical: context.heightPct(15)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(context.widthPct(50))),
-                ),
-                onPressed: (_recharging || _confirmingPayment)
-                    ? null
-                    : () {
-                        final amount =
-                            double.tryParse(_rechargeAmountCtrl.text.trim());
-                        if (amount == null || amount <= 0) {
-                          _snack(AppLocalizations.of(context).walletInvalidAmount);
-                          return;
-                        }
-                        _recharge(amount);
-                      },
-                child: (_recharging || _confirmingPayment)
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : Text(l10n.walletRecharge,
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.0)),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TransactionCard extends StatelessWidget {
-  final WalletTransactionModel transaction;
-  final String currency;
-
-  const _TransactionCard({required this.transaction, required this.currency});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDebit = transaction.isDebit;
-    final sign = isDebit ? '-' : '+';
-    return Container(
-      margin: EdgeInsets.only(bottom: context.heightPct(10)),
-      padding: EdgeInsets.all(context.widthPct(16)),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(context.widthPct(18)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 3)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(context.widthPct(10)),
-            decoration: BoxDecoration(
-              color: isDebit ? const Color(0xFFFFEBEE) : const Color(0xFFE8F5E9),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isDebit ? Icons.arrow_upward : Icons.arrow_downward,
-              color: isDebit ? AppColors.error : const Color(0xFF388E3C),
-              size: context.widthPct(20),
-            ),
-          ),
-          SizedBox(width: context.widthPct(14)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(transaction.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodyLarge(context)
-                        .copyWith(fontWeight: FontWeight.bold)),
-                if (transaction.createdAt != null)
-                  Text(
-                    transaction.createdAt!.toLocal().toString().split('.').first,
-                    style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-                  ),
-              ],
-            ),
-          ),
-          Text(
-            '$sign$currency ${transaction.amount.toStringAsFixed(2)}',
-            style: AppTextStyles.bodyLarge(context).copyWith(
-              fontWeight: FontWeight.bold,
-              color: isDebit ? AppColors.error : const Color(0xFF388E3C),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AmountChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _AmountChip({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.grey100,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-            color: selected ? Colors.white : AppColors.textPrimary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MethodOption extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _MethodOption({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary.withValues(alpha: 0.08) : AppColors.grey50,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: selected ? AppColors.primary : AppColors.grey200),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-            color: selected ? AppColors.primary : AppColors.textPrimary,
-          ),
         ),
       ),
     );
