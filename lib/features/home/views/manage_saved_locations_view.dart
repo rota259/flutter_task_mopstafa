@@ -18,6 +18,7 @@ import '../cubit/home_state.dart';
 import 'widgets/save_location_sheet.dart';
 
 part 'widgets/manage_saved_parts.dart';
+part 'widgets/manage_saved_dialogs.dart';
 
 /// Manage saved locations: view, add, re-pick coordinates, rename and delete.
 /// Reuses the app-wide [HomeCubit] so changes reflect on the Where-To sheet
@@ -88,27 +89,7 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
   }
 
   Future<void> _rename(SavedLocation loc) async {
-    final controller = TextEditingController(text: loc.label);
-    final newLabel = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.of(context).savedRenameTitle),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(hintText: AppLocalizations.of(context).savedLabel),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context).actionCancel)),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: Text(AppLocalizations.of(context).actionSave),
-          ),
-        ],
-      ),
-    );
+    final newLabel = await _showRenameDialog(context, loc);
     if (newLabel == null || newLabel.isEmpty || newLabel == loc.label) return;
     if (!mounted) return;
     final cubit = context.read<HomeCubit>();
@@ -125,22 +106,7 @@ class _ManageSavedLocationsViewState extends State<ManageSavedLocationsView> {
   }
 
   Future<void> _delete(SavedLocation loc) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.of(context).savedDeleteTitle),
-        content: Text(AppLocalizations.of(context).savedDeleteBody(_savedTitle(loc.label))),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(AppLocalizations.of(context).actionCancel)),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(AppLocalizations.of(context).savedDelete, style: TextStyle(color: AppColors.error)),
-          ),
-        ],
-      ),
-    );
+    final confirm = await _showDeleteConfirm(context, loc);
     if (confirm != true || !mounted) return;
     await _run(() => context.read<HomeCubit>().deleteLocation(loc.label));
   }
