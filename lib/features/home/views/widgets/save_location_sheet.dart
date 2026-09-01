@@ -6,6 +6,8 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/pressable_scale.dart';
 import '../../../../l10n/app_localizations.dart';
 
+part 'save_location_parts.dart';
+
 /// Asks the rider whether to save a just-picked location, and under which
 /// label. Returns the chosen label ('home' | 'work' | a custom string) or null
 /// if the rider skipped. Supports arbitrary custom labels ("Other").
@@ -107,29 +109,9 @@ class _SaveLocationSheetState extends State<_SaveLocationSheet> {
                       .copyWith(color: AppColors.textSecondary),
                 ),
                 SizedBox(height: context.heightPct(18)),
-                Row(
-                  children: [
-                    _LabelChip(
-                      icon: Icons.home_outlined,
-                      label: l10n.homeSavedHome,
-                      selected: _selected == 'home',
-                      onTap: () => setState(() => _selected = 'home'),
-                    ),
-                    SizedBox(width: context.widthPct(10)),
-                    _LabelChip(
-                      icon: Icons.work_outline,
-                      label: l10n.homeSavedWork,
-                      selected: _selected == 'work',
-                      onTap: () => setState(() => _selected = 'work'),
-                    ),
-                    SizedBox(width: context.widthPct(10)),
-                    _LabelChip(
-                      icon: Icons.push_pin_outlined,
-                      label: l10n.saveLocationOther,
-                      selected: _selected == '__other__',
-                      onTap: () => setState(() => _selected = '__other__'),
-                    ),
-                  ],
+                _LabelChipsRow(
+                  selected: _selected,
+                  onSelect: (v) => setState(() => _selected = v),
                 ),
                 if (_selected == '__other__') ...[
                   SizedBox(height: context.heightPct(14)),
@@ -150,88 +132,13 @@ class _SaveLocationSheetState extends State<_SaveLocationSheet> {
                   ),
                 ],
                 SizedBox(height: context.heightPct(20)),
-                PressableScale(
-                  enabled: _resolvedLabel != null,
-                  child: SizedBox(
-                    height: context.heightPct(52),
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        disabledBackgroundColor: AppColors.grey300,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(context.widthPct(50)),
-                        ),
-                      ),
-                      onPressed: _resolvedLabel == null
-                          ? null
-                          : () => Navigator.pop(context, _resolvedLabel),
-                      child: Text(l10n.actionSave, style: AppTextStyles.button(context)),
-                    ),
-                  ),
-                ),
-                SizedBox(height: context.heightPct(8)),
-                TextButton(
-                  onPressed: () => Navigator.pop(context, null),
-                  child: Text(
-                    l10n.saveLocationSkip,
-                    style: AppTextStyles.bodyMedium(context)
-                        .copyWith(color: AppColors.textSecondary),
-                  ),
+                _SaveSkipButtons(
+                  resolvedLabel: _resolvedLabel,
+                  onSave: () => Navigator.pop(context, _resolvedLabel),
+                  onSkip: () => Navigator.pop(context, null),
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LabelChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _LabelChip({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: PressableScale(
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: context.heightPct(12)),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary.withValues(alpha: 0.1)
-                : AppColors.grey100,
-            borderRadius: BorderRadius.circular(context.widthPct(12)),
-            border: Border.all(
-              color: selected ? AppColors.primary : Colors.transparent,
-              width: 1.5,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(icon,
-                  color: selected ? AppColors.primary : AppColors.textSecondary,
-                  size: context.widthPct(22)),
-              SizedBox(height: context.heightPct(4)),
-              Text(
-                label,
-                style: AppTextStyles.bodySmall(context).copyWith(
-                  color: selected ? AppColors.primary : AppColors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
           ),
         ),
       ),
