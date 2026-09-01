@@ -4,6 +4,8 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
 import '../cubit/role_selection_state.dart';
 
+part 'role_card_parts.dart';
+
 class RoleCardWidget extends StatelessWidget {
   final UserRole role;
   final UserRole selectedRole;
@@ -68,11 +70,8 @@ class RoleCardWidget extends StatelessWidget {
             padding: EdgeInsets.all(context.widthPct(18)),
             child: Row(
               children: [
-                // ── Icon Container ──────────────────────────────────────
-                _buildIconBox(context),
+                _RoleIconBox(icon: icon, isSelected: _isSelected),
                 SizedBox(width: context.widthPct(16)),
-
-                // ── Label & Subtitle ────────────────────────────────────
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,78 +87,17 @@ class RoleCardWidget extends StatelessWidget {
                       Text(subtitle, style: AppTextStyles.bodySmall(context)),
                       if (badge != null) ...[
                         SizedBox(height: context.heightPct(8)),
-                        _buildBadge(context),
+                        _RoleBadge(badge: badge!, badgeColor: badgeColor),
                       ],
                     ],
                   ),
                 ),
-
-                // ── Check icon ──────────────────────────────────────────
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 200),
-                  opacity: _isSelected ? 1.0 : 0.0,
-                  child: Container(
-                    width: context.widthPct(24),
-                    height: context.widthPct(24),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.check_rounded,
-                      color: Colors.white,
-                      size: context.widthPct(14),
-                    ),
-                  ),
-                ),
+                _RoleCheck(isSelected: _isSelected),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildIconBox(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      width: context.widthPct(52),
-      height: context.widthPct(52),
-      decoration: BoxDecoration(
-        color: _isSelected
-            ? AppColors.primary.withValues(alpha: 0.12)
-            : AppColors.grey100,
-        borderRadius: BorderRadius.circular(context.widthPct(12)),
-      ),
-      child: Icon(
-        icon,
-        color: _isSelected ? AppColors.primary : AppColors.grey500,
-        size: context.widthPct(26),
-      ),
-    );
-  }
-
-  Widget _buildBadge(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: context.widthPct(7),
-          height: context.widthPct(7),
-          decoration: BoxDecoration(
-            color: badgeColor ?? AppColors.warning,
-            shape: BoxShape.circle,
-          ),
-        ),
-        SizedBox(width: context.widthPct(5)),
-        Text(
-          badge!,
-          style: AppTextStyles.caption(context).copyWith(
-            color: badgeColor ?? AppColors.warning,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
-          ),
-        ),
-      ],
     );
   }
 }
