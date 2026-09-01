@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:za2zo2a/core/network/dio_client.dart';
 import 'package:za2zo2a/core/services/session_manager.dart';
+import 'package:za2zo2a/l10n/app_localizations.dart';
 import 'package:za2zo2a/features/safety/cubit/safety_cubit.dart';
 import 'package:za2zo2a/features/safety/data/repos/emergency_contacts_repo.dart';
 import 'package:za2zo2a/features/safety/data/repos/live_share_repo.dart';
@@ -27,8 +28,17 @@ void main() {
   }
 
   Future<void> pumpSafetyView(WidgetTester tester, SafetyCubit cubit) async {
+    // Use a tall phone-sized surface so the scrollable safety content and the
+    // bottom sheets lay out without overflowing the default 800x600 test view.
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider.value(value: cubit, child: const SafetyView()),
       ),
     );
@@ -64,7 +74,7 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Test Person');
     await tester.enterText(find.byType(TextFormField).at(1), '01012345678');
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Add contact'));
     await settle(tester);
 
     // Saved through the same EmergencyContactsRepo flow → appears in list.
