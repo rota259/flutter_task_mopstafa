@@ -126,4 +126,4 @@ lib/
 ---
 
 ## 📄 License
-This project is available for portfolio and educational purposes.
+Released under the [MIT License](LICENSE).
