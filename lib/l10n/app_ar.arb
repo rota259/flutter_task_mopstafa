@@ -112,6 +112,7 @@
   "tripCancelledByRider": "أُلغيت من الراكب",
   "tripDestination": "الوجهة",
   "tripDriverOnWay": "السائق في الطريق",
+  "tripDriverArrived": "السائق وصل — في انتظارك",
   "tripDriver": "السائق",
   "tripKeepSearching": "استمر في البحث",
   "tripLookingForDriver": "جارٍ البحث عن سائق…",

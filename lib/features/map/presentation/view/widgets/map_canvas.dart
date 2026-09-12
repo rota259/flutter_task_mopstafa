@@ -110,6 +110,8 @@ class _MapCanvasState extends State<MapCanvas> {
         TileLayer(
           urlTemplate: MapTileConfig.tileUrlTemplate,
           subdomains: MapTileConfig.subdomains,
+          tileSize: MapTileConfig.tileSize,
+          zoomOffset: MapTileConfig.zoomOffset,
           userAgentPackageName: MapTileConfig.userAgentPackageName,
         ),
         if (state.routePoints.isNotEmpty)

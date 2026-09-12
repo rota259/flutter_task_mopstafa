@@ -12,6 +12,8 @@ class AppConstants {
   static const osmTileUrl = MapTileConfig.tileUrlTemplate;
   static const tileSubdomains = MapTileConfig.subdomains;
   static const tileUserAgentPackageName = 'com.za2zo2a.app';
+  static const tileSize = MapTileConfig.tileSize;
+  static const tileZoomOffset = MapTileConfig.zoomOffset;
   static const searchResultLimit = 10;
   static const nominatimCountryCode = 'eg';
   static const tabletBreakpoint = 900.0;

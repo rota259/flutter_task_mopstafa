@@ -716,6 +716,12 @@ abstract class AppLocalizations {
   /// **'Driver on the way'**
   String get tripDriverOnWay;
 
+  /// No description provided for @tripDriverArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver has arrived'**
+  String get tripDriverArrived;
+
   /// No description provided for @tripDriver.
   ///
   /// In en, this message translates to:

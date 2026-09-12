@@ -62,7 +62,11 @@ class TripBottomSheet extends StatelessWidget {
               ),
               SizedBox(height: context.heightPct(14)),
             ],
-            child,
+            // Flexible so a tall panel (e.g. the arrival + PIN entry, especially
+            // with the keyboard open) is bounded by the sheet's max height and
+            // its inner scroll view actually scrolls — instead of the Column
+            // taking the child's full intrinsic height and overflowing.
+            Flexible(child: child),
           ],
         ),
       ),

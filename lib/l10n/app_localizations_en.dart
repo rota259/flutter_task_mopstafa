@@ -335,6 +335,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripDriverOnWay => 'Driver on the way';
 
   @override
+  String get tripDriverArrived => 'Your driver has arrived';
+
+  @override
   String get tripDriver => 'Driver';
 
   @override

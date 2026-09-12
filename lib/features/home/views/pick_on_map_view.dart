@@ -67,6 +67,8 @@ class _PickOnMapViewState extends State<PickOnMapView> {
               TileLayer(
                 urlTemplate: MapTileConfig.tileUrlTemplate,
                 subdomains: MapTileConfig.subdomains,
+                tileSize: MapTileConfig.tileSize,
+                zoomOffset: MapTileConfig.zoomOffset,
                 userAgentPackageName: MapTileConfig.userAgentPackageName,
               ),
               if (_picked != null)

@@ -20,6 +20,10 @@ class TripAcceptedPanel extends StatelessWidget {
     final driver = state.driver;
     final pin = state.trip?.pin;
     final eta = state.etaMinutes;
+    // Once the driver confirms arrival the status flips to `arrived` (folded
+    // into TripStatus.accepted for panel routing) — surface it in the heading
+    // instead of still saying "on the way". Hide the ETA once arrived.
+    final arrived = state.trip?.rawStatus.toLowerCase().trim() == 'arrived';
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -27,10 +31,13 @@ class TripAcceptedPanel extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(l10n.tripDriverOnWay, style: AppTextStyles.h3(context)),
+              child: Text(
+                arrived ? l10n.tripDriverArrived : l10n.tripDriverOnWay,
+                style: AppTextStyles.h3(context),
+              ),
             ),
             TripChatButton(state: state),
-            if (eta != null) _EtaBadge(eta: eta),
+            if (eta != null && !arrived) _EtaBadge(eta: eta),
           ],
         ),
         SizedBox(height: context.heightPct(14)),

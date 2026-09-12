@@ -144,6 +144,7 @@
   "tripCancelledByRider": "Cancelled by rider",
   "tripDestination": "Destination",
   "tripDriverOnWay": "Driver on the way",
+  "tripDriverArrived": "Your driver has arrived",
   "tripDriver": "Driver",
   "tripKeepSearching": "Keep searching",
   "tripLookingForDriver": "Looking for a driver…",

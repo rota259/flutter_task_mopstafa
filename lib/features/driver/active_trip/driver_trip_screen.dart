@@ -171,6 +171,8 @@ class _DriverTripScreenState extends State<DriverTripScreen>
         TileLayer(
           urlTemplate: AppConstants.osmTileUrl,
           subdomains: AppConstants.tileSubdomains,
+          tileSize: AppConstants.tileSize,
+          zoomOffset: AppConstants.tileZoomOffset,
           userAgentPackageName: AppConstants.tileUserAgentPackageName,
         ),
         if (line.length >= 2)
@@ -199,10 +201,16 @@ class _DriverTripScreenState extends State<DriverTripScreen>
       TripStatus.cancelled => _cancelledPanel(context, state),
       _ => _cancelledPanel(context, state),
     };
+    // Cap the sheet to the space actually available above the keyboard. When
+    // the number pad opens for the PIN, the viewport shrinks — without this the
+    // sheet keeps its full-height 60% cap and overflows ("broken sizes"); with
+    // it, the sheet fits and its SingleChildScrollView scrolls instead.
+    final mq = MediaQuery.of(context);
+    final available = mq.size.height - mq.viewInsets.bottom - mq.padding.top;
+    final sixty = mq.size.height * 0.6;
+    final maxHeight = available * 0.9 < sixty ? available * 0.9 : sixty;
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.6,
-      ),
+      constraints: BoxConstraints(maxHeight: maxHeight),
       child: TripBottomSheet(
         padding: EdgeInsets.fromLTRB(
           context.widthPct(20),
@@ -424,7 +432,11 @@ class _DriverTripScreenState extends State<DriverTripScreen>
           keyboardType: TextInputType.number,
           maxLength: 4,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: context.fontPct(26), letterSpacing: 12, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: context.fontPct(26),
+            letterSpacing: context.widthPct(10),
+            fontWeight: FontWeight.bold,
+          ),
           decoration: InputDecoration(
             counterText: '',
             errorText: state.pinError,

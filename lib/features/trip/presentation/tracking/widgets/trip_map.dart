@@ -43,6 +43,8 @@ class TripMap extends StatelessWidget {
         TileLayer(
           urlTemplate: MapTileConfig.tileUrlTemplate,
           subdomains: MapTileConfig.subdomains,
+          tileSize: MapTileConfig.tileSize,
+          zoomOffset: MapTileConfig.zoomOffset,
           userAgentPackageName: MapTileConfig.userAgentPackageName,
         ),
         if (line.length >= 2)

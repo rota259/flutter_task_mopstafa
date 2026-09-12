@@ -331,6 +331,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripDriverOnWay => 'السائق في الطريق';
 
   @override
+  String get tripDriverArrived => 'السائق وصل — في انتظارك';
+
+  @override
   String get tripDriver => 'السائق';
 
   @override
